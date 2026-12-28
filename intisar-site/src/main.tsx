@@ -1,6 +1,8 @@
-import '@fontsource-variable/bricolage-grotesque/opsz.css'
+import '@fontsource-variable/fraunces/opsz.css'
+import '@fontsource-variable/fraunces/opsz-italic.css'
 import '@fontsource-variable/instrument-sans/wght.css'
 import '@fontsource-variable/noto-sans-ethiopic/wght.css'
+import '@fontsource-variable/noto-serif-ethiopic/wght.css'
 import './styles.css'
 
 import { StrictMode } from 'react'

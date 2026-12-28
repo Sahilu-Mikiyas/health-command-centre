@@ -10,7 +10,7 @@ export default function NotFound() {
     <section className="pb-24 pt-[120px] lg:pt-48">
       <Container>
         <Headline as="h1" lines={t(notFound.lines)} className="text-[clamp(3.4rem,16vw,8rem)]" />
-        <Link to="/" className="btn btn-ink mt-10">
+        <Link to="/" className="btn btn-primary mt-10">
           <ArrowLeft size={20} /> {t(cta.home)}
         </Link>
       </Container>

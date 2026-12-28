@@ -1,6 +1,8 @@
 import type { ReactNode, SVGProps } from 'react'
 import { hero } from '../content/copy'
 import { useLang } from '../lib/lang'
+import { portraitScene } from '../lib/sketch'
+import { Sketch } from './Sketch'
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number }
 
@@ -12,7 +14,7 @@ function Icon({ size = 22, children, ...rest }: IconProps & { children: ReactNod
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2.4}
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -53,10 +55,14 @@ export function Container({ children, className = '' }: { children: ReactNode; c
   return <div className={`mx-auto w-full max-w-7xl px-5 lg:px-10 ${className}`}>{children}</div>
 }
 
+const CITY = portraitScene()
+
 /**
- * Intisar's photo. Always shown whole: never cropped, never retouched.
- * The picture is white at the top and orange (#f76921) at the bottom,
- * so on a phone it melts into the white page above and the orange band below.
+ * Intisar's photo in an arched window, with a city sketched in behind her.
+ *
+ * The photo file itself is untouched: never cropped into her, never retouched.
+ * The arch only trims empty backdrop at the top corners. The drawing sits on a
+ * separate layer and a mask of her outline keeps every line off her.
  */
 export function Portrait({
   eager = false,
@@ -69,19 +75,27 @@ export function Portrait({
 }) {
   const { t } = useLang()
   return (
-    <picture>
-      <source type="image/webp" srcSet="/intisar-720.webp 720w, /intisar-1080.webp 1080w" sizes={sizes} />
-      <img
-        src="/intisar-1080.jpg"
-        width={1080}
-        height={1080}
-        alt={t(hero.photoAlt)}
-        className={`block h-auto w-full ${className}`}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-        fetchPriority={eager ? 'high' : undefined}
-      />
-    </picture>
+    <div className={`portrait ${className}`}>
+      <span className="portrait-ring" aria-hidden="true" />
+      <div className="portrait-arch">
+        <picture>
+          <source type="image/webp" srcSet="/intisar-720.webp 720w, /intisar-1080.webp 1080w" sizes={sizes} />
+          <img
+            src="/intisar-1080.jpg"
+            width={1080}
+            height={1080}
+            alt={t(hero.photoAlt)}
+            className="block h-full w-full"
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchPriority={eager ? 'high' : undefined}
+          />
+        </picture>
+        <div className="portrait-city" aria-hidden="true">
+          <Sketch scene={CITY} className="h-full w-full" />
+        </div>
+      </div>
+    </div>
   )
 }
 

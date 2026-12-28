@@ -7,7 +7,7 @@ import type { L } from '../lib/lang'
  * Rule: never add a number, size, date or claim that is not in the notes.
  */
 
-export type Tone = 'orange' | 'ink' | 'green' | 'cream'
+export type Tone = 'peach' | 'sage' | 'forest' | 'paper'
 
 export interface Offer {
   label: L
@@ -56,7 +56,7 @@ export const projects: Project[] = [
     slug: 'piassa',
     no: '01',
     name: { en: 'Piassa', am: 'ፒያሳ' },
-    tone: 'orange',
+    tone: 'peach',
     where: {
       en: 'In front of Beni Mosque, where five roads meet',
       am: 'በኒ መስጊድ ፊት ለፊት፣ አምስቱ መንገዶች በሚገናኙበት',
@@ -119,7 +119,7 @@ export const projects: Project[] = [
     slug: 'sebara-babur',
     no: '02',
     name: { en: 'Sebara Babur', am: 'ሰባራ ባቡር' },
-    tone: 'ink',
+    tone: 'sage',
     status: halfBuilt,
     progress: 0.5,
     timeline: { en: 'About 2 years left', am: 'በግምት 2 ዓመት ይቀራል' },
@@ -187,7 +187,7 @@ export const projects: Project[] = [
     slug: 'bethel',
     no: '03',
     name: { en: 'Bethel', am: 'ቤቴል' },
-    tone: 'green',
+    tone: 'forest',
     offers: [
       {
         label: { en: 'Floors 1 to 4', am: 'ከ1ኛ እስከ 4ኛ ፎቅ' },
@@ -213,7 +213,7 @@ export const projects: Project[] = [
     slug: 'merkato',
     no: '04',
     name: { en: 'Merkato', am: 'መርካቶ' },
-    tone: 'cream',
+    tone: 'paper',
     soon: true,
     status: { en: 'Coming soon', am: 'በቅርብ ቀን' },
     offers: [],

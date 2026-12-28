@@ -1,4 +1,5 @@
 import { AskSection } from '../components/Sections'
+import { Street } from '../components/Sketch'
 import { Container, PhoneIcon, Portrait } from '../components/ui'
 import { about, cta } from '../content/copy'
 import { site } from '../content/site'
@@ -9,43 +10,42 @@ export default function About() {
   const { t } = useLang()
   return (
     <>
-      <section>
-        <div className="mx-auto max-w-7xl lg:grid lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-14 lg:px-10 lg:pb-24 lg:pt-36">
-          <div className="relative z-10 px-5 pt-[100px] lg:px-0 lg:pt-0">
-            <Headline as="h1" lines={t(about.lines)} className="text-[clamp(2.9rem,13.6vw,7rem)]" delay={100} />
-            <Reveal as="p" delay={450} className="mt-8 hidden max-w-lg text-[1.5rem] font-semibold leading-[1.3] lg:block">
+      <section className="pt-[96px] lg:pt-40">
+        <Container className="lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
+          <div>
+            <Headline as="h1" lines={t(about.lines)} className="text-[clamp(2.9rem,13.4vw,6.4rem)]" delay={100} />
+            <Reveal as="p" delay={450} className="mt-8 hidden max-w-lg text-[1.35rem] leading-[1.4] lg:block">
               {t(about.body)}
             </Reveal>
           </div>
 
-          <div className="hero-photo -mt-4 lg:mt-0 lg:rounded-[2.5rem]">
-            <Portrait eager sizes="(min-width: 1024px) 560px, 100vw" />
-          </div>
-        </div>
+          <Portrait eager sizes="(min-width: 1024px) 540px, 100vw" className="mt-8 mr-[0.6rem] lg:mt-0" />
+        </Container>
 
-        <div className="-mt-px bg-orange px-5 pb-12 pt-3 lg:hidden">
-          <Reveal as="p" className="text-[1.45rem] font-bold leading-[1.25]">
+        <Container className="mt-10 lg:hidden">
+          <Reveal as="p" className="display text-[1.5rem] !leading-[1.3]">
             {t(about.body)}
           </Reveal>
-        </div>
+        </Container>
       </section>
 
-      <section className="py-16 lg:py-24">
+      <section className="pb-4 pt-14 lg:pt-24">
         <Container>
-          <dl className="border-b-2 border-ink">
+          <dl className="rule border-b">
             {about.facts.map((f, i) => (
-              <Reveal key={i} delay={i * 70} className="grid gap-1 border-t-2 border-ink py-6 lg:grid-cols-[1fr_2fr] lg:items-baseline">
-                <dt className="text-[1.0625rem] font-bold">{t(f.k)}</dt>
-                <dd className="display text-[clamp(2.4rem,11vw,5rem)]">{t(f.v)}</dd>
+              <Reveal key={i} delay={i * 70} className="rule grid gap-1 border-t py-6 lg:grid-cols-[1fr_2fr] lg:items-baseline">
+                <dt className="eyebrow">{t(f.k)}</dt>
+                <dd className="display text-[clamp(2.3rem,10.6vw,4.6rem)]">{t(f.v)}</dd>
               </Reveal>
             ))}
           </dl>
           <Reveal className="mt-10">
-            <a href={site.phoneHref} className="btn btn-ink">
-              <PhoneIcon /> {t(cta.callShort)} {site.phoneDisplay}
+            <a href={site.phoneHref} className="btn btn-primary">
+              <PhoneIcon size={20} /> {t(cta.callShort)} {site.phoneDisplay}
             </a>
           </Reveal>
         </Container>
+        <Street className="mt-14" />
       </section>
 
       <AskSection />

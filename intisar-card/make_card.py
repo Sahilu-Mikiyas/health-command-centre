@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-Intisar Realtor business card.
+Intisar Realtor business card: four design options.
 
-Draws the front and back as vector art, straight into a print PDF:
-  - trim size 90 x 50 mm, 3 mm bleed on every side (page 96 x 56 mm)
+Every option is drawn as vector art straight into a print PDF:
+  - trim size 90 x 50 mm (option D is upright: 50 x 90 mm), 3 mm bleed on every side
   - CMYK colours, all lettering converted to outlines (no font problems at the printer)
-  - TrimBox and BleedBox set
+  - TrimBox and BleedBox set, no line thinner than 0.12 mm, lettering 5 mm inside the cut
 
 Usage:
-  python3 make_card.py                 # proof: QR marked as a placeholder
-  python3 make_card.py --url https://… # final: QR opens that address
+  python3 make_card.py --all                      # proofs of all four, QR marked as a placeholder
+  python3 make_card.py --design ivory             # one proof
+  python3 make_card.py --design ivory --url https://…   # final file: QR opens that address
+  python3 make_card.py --sheet                    # one picture comparing the options
 
-The same drawing is also written in screen colours (RGB) for preview pictures.
+Preview pictures are rendered from a screen-colour (RGB) twin of the same drawing.
 """
 import argparse
 import math
@@ -30,38 +32,49 @@ from reportlab.pdfgen.canvas import FILL_NON_ZERO
 
 HERE = Path(__file__).parent
 MM = 72 / 25.4
-
-TRIM_W, TRIM_H, BLEED = 90.0, 50.0, 3.0
-PAGE_W, PAGE_H = TRIM_W + 2 * BLEED, TRIM_H + 2 * BLEED
-SAFE = 5.0  # keep lettering this far inside the cut line
+BLEED = 3.0
+SAFE = 5.0  # lettering stays this far inside the cut line
 
 NAME = 'Intisar'
 ROLE = 'REALTOR'
 PHONE = '0922 914 218'
 TIKTOK = '@intisar_realtor'
-TAGLINE = 'Talk to me before you buy.'
+TAG = ('Talk to me ', 'before', ' you buy.')        # the middle word is set in italic
 TAGLINE_AM = 'ከመግዛትዎ በፊት ያናግሩኝ።'
+SCAN = ('Scan to see', 'the projects.')
+PHOTO = HERE.parent / 'intisar-site' / 'public' / 'intisar-1080.jpg'   # used whole, never retouched
 
 # ---------------------------------------------------------------- colours
 
+
+def rgb(hex_):
+    return Color(int(hex_[1:3], 16) / 255, int(hex_[3:5], 16) / 255, int(hex_[5:7], 16) / 255)
+
+
 PALETTES = {
-    # C, M, Y, K (0-1). Lettering and line art use black only, so they stay sharp in print.
+    # C, M, Y, K (0-1). Small lettering and QR codes use few inks so they stay sharp in print.
     'cmyk': {
         'white': CMYKColor(0, 0, 0, 0),
+        'ivory': CMYKColor(0, 0.02, 0.05, 0),
+        'sand': CMYKColor(0, 0.03, 0.09, 0.05),
+        'ink': CMYKColor(0, 0, 0, 1),
+        'forest': CMYKColor(0.82, 0.38, 0.72, 0.48),
+        'deep': CMYKColor(0.85, 0.45, 0.75, 0.65),
+        'sage': CMYKColor(0.14, 0.03, 0.16, 0),
+        'peach': CMYKColor(0, 0.12, 0.18, 0),
+        'apricot': CMYKColor(0, 0.40, 0.52, 0),
+        'clay': CMYKColor(0.18, 0.76, 0.95, 0.06),
         'orange': CMYKColor(0, 0.70, 0.95, 0),
         'fade1': CMYKColor(0, 0.04, 0.05, 0),
         'fade2': CMYKColor(0, 0.25, 0.38, 0),
         'fade3': CMYKColor(0, 0.52, 0.74, 0),
-        'ink': CMYKColor(0, 0, 0, 1),
     },
-    # Screen twins, sampled from her profile picture.
+    # Screen twins. The orange and its fade are sampled from her profile picture.
     'rgb': {
-        'white': Color(1, 1, 1),
-        'orange': Color(0xF7 / 255, 0x69 / 255, 0x21 / 255),
-        'fade1': Color(0xFE / 255, 0xF3 / 255, 0xEF / 255),
-        'fade2': Color(0xFF / 255, 0xBE / 255, 0x9E / 255),
-        'fade3': Color(0xF7 / 255, 0x87 / 255, 0x48 / 255),
-        'ink': Color(0x17 / 255, 0x11 / 255, 0x0D / 255),
+        'white': rgb('#FFFFFF'), 'ivory': rgb('#FBF7F0'), 'sand': rgb('#F2EADD'), 'ink': rgb('#1D2B25'),
+        'forest': rgb('#1E4A3B'), 'deep': rgb('#153529'), 'sage': rgb('#DCE6DA'), 'peach': rgb('#FAE1CF'),
+        'apricot': rgb('#F3A77C'), 'clay': rgb('#BF5327'), 'orange': rgb('#F76921'),
+        'fade1': rgb('#FEF3EF'), 'fade2': rgb('#FFBE9E'), 'fade3': rgb('#F78748'),
     },
 }
 
@@ -75,6 +88,7 @@ class Face:
         self.glyphs = self.tt.getGlyphSet()
         self.order = self.tt.getGlyphOrder()
         self.upm = self.tt['head'].unitsPerEm
+        self.cap = self.tt['OS/2'].sCapHeight / self.upm
         self.hb = hb.Font(hb.Face(hb.Blob.from_file_path(path)))
 
     def shape(self, text):
@@ -134,19 +148,73 @@ def draw_text(c, face, text, x, y, size_pt, fill, tracking=0.0, anchor='start'):
     return width
 
 
+def draw_run(c, parts, x, y, anchor='start'):
+    """Several pieces on one line. parts = [(face, text, size_pt, colour), …]."""
+    total = sum(text_width(f, t, s) for f, t, s, _ in parts)
+    if anchor == 'middle':
+        x -= total / 2
+    elif anchor == 'end':
+        x -= total
+    for face, text, size, colour in parts:
+        x += draw_text(c, face, text, x, y, size, colour)
+    return total
+
+
+def draw_words(c, face, text, x, y, size_pt, fill, anchor='start'):
+    """Amharic line, set word by word (the Ethiopic font file has no space glyph)."""
+    gap = size_pt * 0.30 / MM
+    words = text.split(' ')
+    total = sum(text_width(face, w, size_pt) for w in words) + gap * (len(words) - 1)
+    if anchor == 'middle':
+        x -= total / 2
+    for word in words:
+        x += draw_text(c, face, word, x, y, size_pt, fill) + gap
+    return total
+
+
 def fit_size(face, text, width_mm, tracking=0.0):
     """Font size in pt that makes the text exactly this wide."""
     return 100 * width_mm / text_width(face, text, 100, tracking)
 
 
-# ---------------------------------------------------------------- the building drawing
+def cap_mm(face, size_pt):
+    return face.cap * size_pt / MM
+
+
+def diamond(c, x, y, half, colour):
+    c.saveState()
+    c.translate(x * MM, y * MM)
+    c.rotate(45)
+    c.setFillColor(colour)
+    c.rect(-half * MM, -half * MM, 2 * half * MM, 2 * half * MM, stroke=0, fill=1)
+    c.restoreState()
+
+
+def rule(c, x0, x1, y, colour, w=0.25):
+    c.setStrokeColor(colour)
+    c.setLineWidth(w * MM)
+    c.setLineCap(1)
+    c.line(x0 * MM, y * MM, x1 * MM, y * MM)
+
+
+def role_line(c, f, x, y, text_colour, dot_colour, anchor='start', size=8.4):
+    """Small diamond + REALTOR in spaced capitals."""
+    w = text_width(f['sans'], ROLE, size, 0.2)
+    total = 3.3 + w
+    if anchor == 'middle':
+        x -= total / 2
+    diamond(c, x + 1.1, y + size * 0.36 / MM, 0.78, dot_colour)
+    draw_text(c, f['sans'], ROLE, x + 3.3, y, size, text_colour, 0.2)
+
+
+# ---------------------------------------------------------------- the building drawings
 
 
 class Sketch:
-    """Ink line drawing in an architect's hand: corners overshoot, one side is hatched."""
+    """Line drawing in an architect's hand: corners overshoot, one side is hatched."""
 
-    def __init__(self, c, ink, seed=7):
-        self.c, self.ink, self.rnd = c, ink, random.Random(seed)
+    def __init__(self, c, colour, seed=7, wk=1.0):
+        self.c, self.colour, self.rnd, self.wk = c, colour, random.Random(seed), wk
 
     def line(self, x1, y1, x2, y2, w=0.22, over=0.0):
         if over:
@@ -154,8 +222,8 @@ class Sketch:
             ux, uy = (x2 - x1) / d, (y2 - y1) / d
             a, b = over * self.rnd.uniform(0.5, 1.3), over * self.rnd.uniform(0.5, 1.3)
             x1, y1, x2, y2 = x1 - ux * a, y1 - uy * a, x2 + ux * b, y2 + uy * b
-        self.c.setStrokeColor(self.ink)
-        self.c.setLineWidth(w * MM)
+        self.c.setStrokeColor(self.colour)
+        self.c.setLineWidth(max(w, 0.12) * self.wk * MM)     # never thinner than 0.12 mm on paper
         self.c.setLineCap(1)
         self.c.line(x1 * MM, y1 * MM, x2 * MM, y2 * MM)
 
@@ -167,7 +235,7 @@ class Sketch:
             self.line(x0, y0, x1, y0, w, over)
 
     def fill(self, x0, y0, x1, y1):
-        self.c.setFillColor(self.ink)
+        self.c.setFillColor(self.colour)
         self.c.rect(x0 * MM, y0 * MM, (x1 - x0) * MM, (y1 - y0) * MM, stroke=0, fill=1)
 
     def hatch(self, x0, y0, x1, y1, gap=0.6, w=0.12):
@@ -190,16 +258,37 @@ class Sketch:
                 else:
                     self.box(a, b, d, e, w, over=0)
 
+    def crane(self, mast, jib, ground, reach=9.6, back=4.6):
+        s = self
+        s.line(mast - 0.45, ground, mast - 0.45, jib, 0.16)
+        s.line(mast + 0.45, ground, mast + 0.45, jib, 0.16)
+        y, flip = ground + 5.0, False
+        while y < jib - 1:
+            a, b = (mast - 0.45, mast + 0.45) if flip else (mast + 0.45, mast - 0.45)
+            s.line(a, y, b, y + 1.3, 0.12)
+            y, flip = y + 1.3, not flip
+        s.line(mast - back, jib, mast + reach, jib, 0.24, 0.2)
+        s.line(mast, jib, mast, jib + 2.6, 0.18)
+        s.line(mast, jib + 2.6, mast + reach, jib, 0.12)
+        s.line(mast, jib + 2.6, mast - back, jib, 0.12)
+        s.fill(mast - back - 0.3, jib - 1.5, mast - back + 1.4, jib)
+        s.line(mast + reach * 0.7, jib, mast + reach * 0.7, jib - 5.6, 0.12)
+        s.box(mast + reach * 0.7 - 0.5, jib - 6.6, mast + reach * 0.7 + 0.5, jib - 5.6, 0.14, 0)
 
-def draw_skyline(c, ink):
-    s = Sketch(c, ink)
+
+def draw_skyline(c, colour, dx=0.0, dy=0.0, scale=1.0, seed=7):
+    """The detailed cluster of six buildings with a crane. Native size: x 47-98 mm, 47 mm tall."""
+    c.saveState()
+    c.translate(dx * MM, dy * MM)
+    c.scale(scale, scale)
+    s = Sketch(c, colour, seed, wk=1 / scale)
     ground = -1.0  # below the cut, so the buildings run off the bottom edge
 
     # 1. Low block with shop fronts
     x0, x1, top = 47.0, 53.2, 14.0
     s.box(x0, ground, x1, top, bottom=False)
     s.line(x0, 8.4, x1, 8.4, 0.18, 0.3)
-    s.line(x0 - 0.5, 7.4, x1 + 0.5, 7.4, 0.3)          # awning
+    s.line(x0 - 0.5, 7.4, x1 + 0.5, 7.4, 0.3)
     for x in (x0 + 2.05, x0 + 4.15):
         s.line(x, ground, x, 7.4, 0.15)
     s.windows(x0 + 0.5, 9.2, x1 - 0.5, 13.3, 3, 1, lit=0.34)
@@ -210,7 +299,7 @@ def draw_skyline(c, ink):
     s.box(x0, ground, x1, top, bottom=False)
     s.windows(x0 + 0.7, 3.6, x1 - 2.4, 26.6, 3, 9)
     s.hatch(x1 - 2.0, ground, x1, top)
-    s.box(x0 + 1.2, top, x0 + 3.6, top + 1.5, 0.18, 0.25, bottom=False)  # roof plant
+    s.box(x0 + 1.2, top, x0 + 3.6, top + 1.5, 0.18, 0.25, bottom=False)
 
     # 3. Tall tower with fins and a stepped crown
     x0, x1, top = 62.6, 71.6, 40.5
@@ -230,29 +319,14 @@ def draw_skyline(c, ink):
     s.box(x0, ground, x1, done, bottom=False)
     s.windows(x0 + 0.6, 3.4, x1 - 0.6, done - 0.6, 3, 6, lit=0.18)
     for x in (x0, x0 + (x1 - x0) / 3, x0 + 2 * (x1 - x0) / 3, x1):
-        s.line(x, done, x, top, 0.2, 0.4)                # columns
+        s.line(x, done, x, top, 0.2, 0.4)
     fy = done
     while fy < top - 0.5:
         fy += 3.375
-        s.line(x0, fy, x1, fy, 0.2, 0.4)                 # floor slabs
+        s.line(x0, fy, x1, fy, 0.2, 0.4)
     s.line(x0, done, x0 + (x1 - x0) / 3, done + 3.375, 0.12)
     s.line(x0 + (x1 - x0) / 3, done, x0, done + 3.375, 0.12)
-
-    mast, jib = 81.2, 43.2
-    s.line(mast - 0.45, ground, mast - 0.45, jib, 0.16)
-    s.line(mast + 0.45, ground, mast + 0.45, jib, 0.16)
-    y, flip = 4.0, False
-    while y < jib - 1:
-        a, b = (mast - 0.45, mast + 0.45) if flip else (mast + 0.45, mast - 0.45)
-        s.line(a, y, b, y + 1.3, 0.12)
-        y, flip = y + 1.3, not flip
-    s.line(mast - 4.6, jib, mast + 9.6, jib, 0.24, 0.2)   # jib
-    s.line(mast, jib, mast, jib + 2.6, 0.18)
-    s.line(mast, jib + 2.6, mast + 9.6, jib, 0.12)
-    s.line(mast, jib + 2.6, mast - 4.6, jib, 0.12)
-    s.fill(mast - 4.9, jib - 1.5, mast - 3.2, jib)        # counterweight
-    s.line(mast + 6.7, jib, mast + 6.7, jib - 5.6, 0.12)  # hook line
-    s.box(mast + 6.2, jib - 6.6, mast + 7.2, jib - 5.6, 0.14, 0)
+    s.crane(81.2, 43.2, ground)
 
     # 5. Balcony tower
     x0, x1, top = 82.8, 89.9, 26.0
@@ -273,17 +347,51 @@ def draw_skyline(c, ink):
     s.box(x0 + 1.3, top + 1.2, x0 + 3.5, top + 2.9, 0.18, 0.2)
     s.line(x0 + 1.7, top, x0 + 1.7, top + 1.2, 0.13)
     s.line(x0 + 3.1, top, x0 + 3.1, top + 1.2, 0.13)
+    c.restoreState()
+
+
+def draw_panorama(c, colour, x0, x1, ground, low, high, seed=11, crane_at=None):
+    """A quiet, wide row of simple outline buildings for the bottom edge of a card."""
+    s = Sketch(c, colour, seed)
+    rnd = random.Random(seed)
+    x, i = x0, 0
+    while x < x1:
+        w = rnd.uniform(3.4, 6.4)
+        h = rnd.uniform(low, high)
+        top = ground + h
+        s.box(x, ground, x + w, top, 0.22, 0.35, bottom=False)
+        kind = rnd.choice(['floors', 'grid', 'fins', 'plain', 'floors'])
+        if kind == 'floors':
+            fy = ground + 4.6
+            while fy < top - 0.8:
+                s.line(x + 0.6, fy, x + w - 0.6, fy, 0.13)
+                fy += 1.5
+        elif kind == 'grid':
+            cols = 2 if w < 4.6 else 3
+            rows = max(1, int((h - 5.2) / 1.9))
+            s.windows(x + 0.5, ground + 4.4, x + w - 0.5, ground + 4.4 + rows * 1.9, cols, rows, lit=0.25, w=0.13)
+        elif kind == 'fins':
+            for k in range(1, 4):
+                s.line(x + k * w / 4, ground, x + k * w / 4, top - 0.6, 0.13)
+        if rnd.random() < 0.35 and h > low + 1.5:
+            s.box(x + w * 0.25, top, x + w * 0.75, top + 1.1, 0.18, 0.2, bottom=False)
+            if rnd.random() < 0.5:
+                s.line(x + w / 2, top + 1.1, x + w / 2, top + 3.2, 0.15)
+        if crane_at is not None and i == crane_at:
+            s.crane(x + w + 1.3, top + 5.2, ground, reach=6.4, back=3.2)
+            x += 2.4
+        x += w + rnd.uniform(0.35, 0.9)
+        i += 1
 
 
 # ---------------------------------------------------------------- QR code
 
 
-def draw_qr(c, data, x, y, size, ink):
-    """Black squares only, drawn as rows so no hairlines appear between modules."""
+def draw_qr(c, data, x, y, size, colour):
+    """Dark squares only, as one single shape, so no hairlines appear between them."""
     matrix = [list(row) for row in segno.make(data, error='m', micro=False).matrix]
     n = len(matrix)
     m = size / n
-    # One single shape for the whole code, so no hairlines can appear between squares.
     path = c.beginPath()
     for r, row in enumerate(matrix):
         col = 0
@@ -295,97 +403,224 @@ def draw_qr(c, data, x, y, size, ink):
                 path.rect((x + start * m) * MM, (y + size - (r + 1) * m) * MM, (col - start) * m * MM, m * MM)
             else:
                 col += 1
-    c.setFillColor(ink)
+    c.setFillColor(colour)
     c.drawPath(path, stroke=0, fill=1, fillMode=FILL_NON_ZERO)
-    return n
 
 
-# ---------------------------------------------------------------- the two sides
-
-
-def front(c, pal, f):
-    ink, top_y = pal['ink'], PAGE_H
-    # The fade from her profile picture: white at the top, warm orange below.
-    c.saveState()
-    clip = c.beginPath()
-    clip.rect(0, 0, PAGE_W * MM, PAGE_H * MM)
-    c.clipPath(clip, stroke=0, fill=0)
-    c.linearGradient(0, top_y * MM, 0, 0,
-                     [pal['white'], pal['white'], pal['fade1'], pal['fade2'], pal['fade3'], pal['orange'], pal['orange']],
-                     [0, 0.12, 0.2, 0.4, 0.58, 0.76, 1])
-    c.restoreState()
-
-    draw_skyline(c, ink)
-
-    left = BLEED + SAFE
-    name_w = 35.0
-    size = fit_size(f['display'], NAME, name_w, -0.035)
-    cap = size * 0.70 / MM                       # rough cap height in mm
-    base = PAGE_H - BLEED - SAFE - cap
-    draw_text(c, f['display'], NAME, left, base, size, ink, -0.035)
-
-    # Orange diamond + REALTOR
-    ry = base - 5.6
-    c.saveState()
-    c.translate((left + 1.15) * MM, (ry + 1.02) * MM)
-    c.rotate(45)
-    c.setFillColor(pal['orange'])
-    c.rect(-0.8 * MM, -0.8 * MM, 1.6 * MM, 1.6 * MM, stroke=0, fill=1)
-    c.restoreState()
-    draw_text(c, f['sans'], ROLE, left + 3.5, ry, 8.6, ink, 0.2)
-
-    draw_text(c, f['sans'], TAGLINE, left, ry - 6.6, 8.2, ink, 0.0)
-
-    draw_text(c, f['display'], PHONE, left, BLEED + SAFE + 0.6, 15.5, ink, -0.02)
-
-
-def back(c, pal, f, url, placeholder):
-    ink = pal['ink']
-    c.setFillColor(pal['orange'])
-    c.rect(0, 0, PAGE_W * MM, PAGE_H * MM, stroke=0, fill=1)
-
-    # White panel with the code, right side
-    panel = 29.0
-    px = PAGE_W - BLEED - SAFE - panel
-    py = (PAGE_H - panel) / 2
+def qr_panel(c, pal, f, x, y, panel, url, placeholder, code='ink', border=None):
+    """White rounded panel with the code. x, y = lower-left corner in mm."""
     c.setFillColor(pal['white'])
-    c.roundRect(px * MM, py * MM, panel * MM, panel * MM, 2.6 * MM, stroke=0, fill=1)
+    c.roundRect(x * MM, y * MM, panel * MM, panel * MM, 2.6 * MM, stroke=0, fill=1)
+    if border:
+        c.setStrokeColor(pal[border])
+        c.setLineWidth(0.3 * MM)
+        c.roundRect(x * MM, y * MM, panel * MM, panel * MM, 2.6 * MM, stroke=1, fill=0)
     quiet = 3.0
-    draw_qr(c, url, px + quiet, py + quiet, panel - 2 * quiet, ink)
-
+    draw_qr(c, url, x + quiet, y + quiet, panel - 2 * quiet, pal[code])
     if placeholder:
         c.saveState()
-        c.translate((px + panel / 2) * MM, (py + panel / 2) * MM)
+        c.translate((x + panel / 2) * MM, (y + panel / 2) * MM)
         c.rotate(-24)
-        c.setFillColor(ink)
+        c.setFillColor(pal['ink'])
         c.rect(-19 * MM, -3.3 * MM, 38 * MM, 6.6 * MM, stroke=0, fill=1)
         draw_text(c, f['sans'], 'PLACEHOLDER', 0, -1.35, 10.5, pal['white'], 0.12, anchor='middle')
         c.restoreState()
 
-    left = BLEED + SAFE
-    top = PAGE_H - BLEED - SAFE
-    size = 21.0
-    cap = size * 0.70 / MM
-    draw_text(c, f['display'], 'Scan to see', left, top - cap, size, ink, -0.035)
-    draw_text(c, f['display'], 'the projects.', left, top - cap - 7.4, size, ink, -0.035)
 
-    # Amharic line, set word by word (the Ethiopic font file has no Latin glyphs)
-    x, y, am_size = left, top - cap - 15.2, 10.2
-    for word in TAGLINE_AM.split(' '):
-        x += draw_text(c, f['ethiopic'], word, x, y, am_size, ink) + am_size * 0.30 / MM
-
-    draw_text(c, f['sans'], 'TikTok  ' + TIKTOK, left, BLEED + SAFE + 5.6, 8.4, ink)
-    draw_text(c, f['display'], PHONE, left, BLEED + SAFE + 0.4, 11.5, ink, -0.01)
+def flood(c, colour, pw, ph):
+    c.setFillColor(colour)
+    c.rect(0, 0, pw * MM, ph * MM, stroke=0, fill=1)
 
 
-def build(path, mode, url, placeholder):
-    pal = PALETTES[mode]
-    faces = {'display': Face('display-800.ttf'), 'sans': Face('sans-700.ttf'), 'ethiopic': Face('ethiopic-800.ttf')}
-    c = canvas.Canvas(str(path), pagesize=(PAGE_W * MM, PAGE_H * MM))
-    c.setTitle('Intisar Realtor business card' + (' (PROOF, QR placeholder)' if placeholder else ''))
-    front(c, pal, faces)
+def tagline(c, f, x, y, size, colour, accent, anchor='start'):
+    return draw_run(c, [(f['serif'], TAG[0], size, colour), (f['italic'], TAG[1], size, accent),
+                        (f['serif'], TAG[2], size, colour)], x, y, anchor)
+
+
+# ---------------------------------------------------------------- Option A: orange fade (her idea, new lettering)
+
+
+def fade_front(c, pal, f, pw, ph):
+    ink = pal['ink']
+    c.saveState()
+    clip = c.beginPath()
+    clip.rect(0, 0, pw * MM, ph * MM)
+    c.clipPath(clip, stroke=0, fill=0)
+    c.linearGradient(0, ph * MM, 0, 0,
+                     [pal['white'], pal['white'], pal['fade1'], pal['fade2'], pal['fade3'], pal['orange'], pal['orange']],
+                     [0, 0.12, 0.2, 0.4, 0.58, 0.76, 1])
+    c.restoreState()
+    draw_skyline(c, ink)
+
+    left, top = BLEED + SAFE, ph - BLEED - SAFE
+    size = fit_size(f['serif'], NAME, 33.0, -0.01)
+    base = top - cap_mm(f['serif'], size)
+    draw_text(c, f['serif'], NAME, left, base, size, ink, -0.01)
+    role_line(c, f, left, base - 5.6, ink, pal['orange'])
+    tagline(c, f, left, base - 12.4, 9.6, ink, ink)
+    draw_text(c, f['serif'], PHONE, left, BLEED + SAFE + 0.6, 15.0, ink, 0.01)
+
+
+def fade_back(c, pal, f, pw, ph, url, placeholder):
+    ink = pal['ink']
+    flood(c, pal['orange'], pw, ph)
+    panel = 29.0
+    qr_panel(c, pal, f, pw - BLEED - SAFE - panel, (ph - panel) / 2, panel, url, placeholder)
+    left, top = BLEED + SAFE, ph - BLEED - SAFE
+    size = 19.5
+    y = top - cap_mm(f['serif'], size)
+    draw_text(c, f['serif'], SCAN[0], left, y, size, ink, -0.01)
+    draw_text(c, f['serif'], SCAN[1], left, y - 7.6, size, ink, -0.01)
+    draw_words(c, f['eth'], TAGLINE_AM, left, y - 15.6, 10.0, ink)
+    draw_text(c, f['sans'], 'TikTok  ' + TIKTOK, left, BLEED + SAFE + 5.8, 8.4, ink)
+    draw_text(c, f['serif'], PHONE, left, BLEED + SAFE + 0.4, 11.5, ink, 0.01)
+
+
+# ---------------------------------------------------------------- Option B: ivory sketch
+
+
+def ivory_front(c, pal, f, pw, ph):
+    forest, ink = pal['forest'], pal['ink']
+    flood(c, pal['ivory'], pw, ph)
+    draw_skyline(c, forest)
+
+    left, top = BLEED + SAFE, ph - BLEED - SAFE
+    size = fit_size(f['serif'], NAME, 33.0, -0.01)
+    base = top - cap_mm(f['serif'], size)
+    draw_text(c, f['serif'], NAME, left, base, size, forest, -0.01)
+    role_line(c, f, left, base - 5.6, ink, pal['orange'])
+    tagline(c, f, left, base - 12.4, 9.6, ink, pal['clay'])
+    rule(c, left, left + 12, BLEED + SAFE + 6.4, forest, 0.3)
+    draw_text(c, f['serif'], PHONE, left, BLEED + SAFE + 0.6, 15.0, forest, 0.01)
+
+
+def ivory_back(c, pal, f, pw, ph, url, placeholder):
+    ivory = pal['ivory']
+    flood(c, pal['deep'], pw, ph)
+    panel = 29.0
+    qr_panel(c, pal, f, pw - BLEED - SAFE - panel, (ph - panel) / 2, panel, url, placeholder, code='deep')
+    left, top = BLEED + SAFE, ph - BLEED - SAFE
+    size = 19.5
+    y = top - cap_mm(f['serif'], size)
+    draw_text(c, f['serif'], SCAN[0], left, y, size, ivory, -0.01)
+    draw_text(c, f['serif'], SCAN[1], left, y - 7.6, size, ivory, -0.01)
+    draw_words(c, f['eth'], TAGLINE_AM, left, y - 15.6, 10.0, pal['apricot'])
+    draw_text(c, f['sans'], 'TikTok  ' + TIKTOK, left, BLEED + SAFE + 5.8, 8.4, ivory)
+    draw_text(c, f['serif'], PHONE, left, BLEED + SAFE + 0.4, 11.5, ivory, 0.01)
+
+
+# ---------------------------------------------------------------- Option C: deep forest, centred
+
+
+def forest_front(c, pal, f, pw, ph):
+    ivory, apricot = pal['ivory'], pal['apricot']
+    flood(c, pal['deep'], pw, ph)
+    draw_panorama(c, ivory, -1.0, pw + 1.0, -1.0, 7.0, 15.5, seed=5, crane_at=9)
+
+    mid = pw / 2
+    size = fit_size(f['serif'], NAME, 39.0, -0.01)
+    base = ph - BLEED - SAFE - 1.2 - cap_mm(f['serif'], size)
+    draw_text(c, f['serif'], NAME, mid, base, size, ivory, -0.01, anchor='middle')
+    role_line(c, f, mid, base - 5.9, ivory, apricot, anchor='middle')
+    draw_text(c, f['serif'], PHONE, mid, base - 13.2, 13.0, apricot, 0.01, anchor='middle')
+
+
+def forest_back(c, pal, f, pw, ph, url, placeholder):
+    forest, ink = pal['forest'], pal['ink']
+    flood(c, pal['ivory'], pw, ph)
+    panel = 29.0
+    qr_panel(c, pal, f, pw - BLEED - SAFE - panel, (ph - panel) / 2, panel, url, placeholder, code='deep', border='forest')
+    left, top = BLEED + SAFE, ph - BLEED - SAFE
+    size = 19.5
+    y = top - cap_mm(f['serif'], size)
+    draw_text(c, f['serif'], SCAN[0], left, y, size, forest, -0.01)
+    draw_text(c, f['serif'], SCAN[1], left, y - 7.6, size, forest, -0.01)
+    tagline(c, f, left, y - 15.2, 9.6, ink, pal['clay'])
+    draw_words(c, f['eth'], TAGLINE_AM, left, y - 20.6, 9.4, ink)
+    draw_text(c, f['sans'], 'TikTok  ' + TIKTOK, left, BLEED + SAFE + 0.6, 8.4, ink)
+
+
+# ---------------------------------------------------------------- Option D: upright card with her photo
+
+
+def arch_path(c, x, y, w, h):
+    """Rectangle with a round top. x, y = lower-left corner in mm."""
+    r = w / 2
+    p = c.beginPath()
+    p.moveTo(x * MM, y * MM)
+    p.lineTo(x * MM, (y + h - r) * MM)
+    p.arcTo(x * MM, (y + h - 2 * r) * MM, (x + w) * MM, (y + h) * MM, 180, -180)
+    p.lineTo((x + w) * MM, y * MM)
+    p.close()
+    return p
+
+
+def portrait_front(c, pal, f, pw, ph):
+    forest, ink = pal['forest'], pal['ink']
+    flood(c, pal['ivory'], pw, ph)
+    mid = pw / 2
+
+    # Her whole photo in an arch. The arch only rounds off empty backdrop; she is never cut.
+    side = 40.0
+    px, py = mid - side / 2, ph - BLEED - SAFE - side
+    c.setStrokeColor(forest)
+    c.setLineWidth(0.3 * MM)
+    c.drawPath(arch_path(c, px - 1.3, py - 1.3, side + 2.6, side + 2.6), stroke=1, fill=0)
+    c.saveState()
+    c.clipPath(arch_path(c, px, py, side, side), stroke=0, fill=0)
+    c.drawImage(str(PHOTO), px * MM, py * MM, side * MM, side * MM)
+    c.restoreState()
+
+    size = fit_size(f['serif'], NAME, 27.0, -0.01)
+    base = py - 4.6 - cap_mm(f['serif'], size)
+    draw_text(c, f['serif'], NAME, mid, base, size, forest, -0.01, anchor='middle')
+    role_line(c, f, mid, base - 5.2, ink, pal['orange'], anchor='middle', size=8.0)
+    tagline(c, f, mid, base - 11.4, 8.8, ink, pal['clay'], anchor='middle')
+    rule(c, mid - 6, mid + 6, base - 15.2, forest, 0.3)
+    draw_text(c, f['serif'], PHONE, mid, BLEED + SAFE + 1.6, 13.5, forest, 0.01, anchor='middle')
+
+
+def portrait_back(c, pal, f, pw, ph, url, placeholder):
+    ivory = pal['ivory']
+    flood(c, pal['deep'], pw, ph)
+    draw_panorama(c, ivory, -1.0, pw + 1.0, -1.0, 7.0, 15.0, seed=23, crane_at=5)
+    mid = pw / 2
+    size = 15.5
+    y = ph - BLEED - SAFE - cap_mm(f['serif'], size)
+    draw_text(c, f['serif'], SCAN[0], mid, y, size, ivory, -0.01, anchor='middle')
+    draw_text(c, f['serif'], SCAN[1], mid, y - 6.2, size, ivory, -0.01, anchor='middle')
+    panel = 30.0
+    py = y - 6.2 - 5.0 - panel
+    qr_panel(c, pal, f, mid - panel / 2, py, panel, url, placeholder, code='deep')
+    am = TAGLINE_AM.split(' ')
+    draw_words(c, f['eth'], ' '.join(am[:2]), mid, py - 6.6, 9.6, pal['apricot'], anchor='middle')
+    draw_words(c, f['eth'], ' '.join(am[2:]), mid, py - 11.4, 9.6, pal['apricot'], anchor='middle')
+    draw_text(c, f['sans'], 'TikTok  ' + TIKTOK, mid, py - 17.2, 8.0, ivory, anchor='middle')
+
+
+# ---------------------------------------------------------------- build
+
+DESIGNS = {
+    'fade': dict(letter='A', title='Orange fade', trim=(90.0, 50.0), front=fade_front, back=fade_back),
+    'ivory': dict(letter='B', title='Ivory sketch', trim=(90.0, 50.0), front=ivory_front, back=ivory_back),
+    'forest': dict(letter='C', title='Deep forest', trim=(90.0, 50.0), front=forest_front, back=forest_back),
+    'portrait': dict(letter='D', title='Portrait', trim=(50.0, 90.0), front=portrait_front, back=portrait_back),
+}
+
+
+def faces():
+    return {'serif': Face('serif-600.ttf'), 'italic': Face('serif-600-italic.ttf'),
+            'sans': Face('sans-700.ttf'), 'eth': Face('ethiopic-serif-700.ttf')}
+
+
+def build(path, key, mode, url, placeholder):
+    d, pal, f = DESIGNS[key], PALETTES[mode], faces()
+    pw, ph = d['trim'][0] + 2 * BLEED, d['trim'][1] + 2 * BLEED
+    c = canvas.Canvas(str(path), pagesize=(pw * MM, ph * MM))
+    c.setTitle(f"Intisar Realtor business card, option {d['letter']}" + (' (PROOF, QR placeholder)' if placeholder else ''))
+    d['front'](c, pal, f, pw, ph)
     c.showPage()
-    back(c, pal, faces, url, placeholder)
+    d['back'](c, pal, f, pw, ph, url, placeholder)
     c.showPage()
     c.save()
 
@@ -393,7 +628,7 @@ def build(path, mode, url, placeholder):
     reader, writer = PdfReader(str(path)), PdfWriter()
     for page in reader.pages:
         box = lambda inset: ArrayObject([FloatObject(round(v, 3)) for v in
-                                         (inset * MM, inset * MM, (PAGE_W - inset) * MM, (PAGE_H - inset) * MM)])
+                                         (inset * MM, inset * MM, (pw - inset) * MM, (ph - inset) * MM)])
         page[NameObject('/TrimBox')] = box(BLEED)
         page[NameObject('/BleedBox')] = box(0)
         writer.add_page(page)
@@ -403,18 +638,92 @@ def build(path, mode, url, placeholder):
         writer.write(fh)
 
 
+def previews(rgb_pdf, stem, out, dpi=600):
+    """Front and back pictures, cut to the trim size, from the screen-colour twin."""
+    import pymupdf
+    from PIL import Image
+    doc = pymupdf.open(rgb_pdf)
+    b = round(BLEED * dpi / 25.4)
+    for i, side in enumerate(('front', 'back')):
+        pix = doc[i].get_pixmap(dpi=dpi, alpha=False)
+        full = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
+        full.crop((b, b, full.width - b, full.height - b)).save(out / f'{stem}-{side}.png', optimize=True)
+
+
+def stem_for(key, placeholder):
+    d = DESIGNS[key]
+    return f"intisar-card-{d['letter']}-{key}" + ('-PROOF' if placeholder else '')
+
+
+def make(key, url, out):
+    placeholder = not url
+    data = url or 'PLACEHOLDER: the website address is not set yet'
+    stem = stem_for(key, placeholder)
+    build(out / f'{stem}-print-cmyk.pdf', key, 'cmyk', data, placeholder)
+    twin = out / f'{stem}-screen-rgb.pdf'
+    build(twin, key, 'rgb', data, placeholder)
+    previews(twin, stem, out)
+    twin.unlink()
+    print('wrote', out / f'{stem}-print-cmyk.pdf', '+ front and back pictures')
+
+
+def sheet(out):
+    """One tall picture for a phone: every option, front above back, with a big label."""
+    from PIL import Image, ImageDraw, ImageFont
+    card_w, pad, gap = 1180, 70, 34
+    bg, ink = (233, 227, 216), (29, 43, 37)
+    big = ImageFont.truetype(str(HERE / 'fonts' / 'serif-600.ttf'), 78)
+    small = ImageFont.truetype(str(HERE / 'fonts' / 'sans-700.ttf'), 40)
+    notes = {
+        'fade': 'Your idea, with the new lettering',
+        'ivory': 'Quiet ivory front, forest back',
+        'forest': 'Dark front, name in the centre',
+        'portrait': 'Upright card, her photo on the front',
+    }
+    rows = []
+    for key, d in DESIGNS.items():
+        stem = stem_for(key, True)
+        front, back = (Image.open(out / f'{stem}-{s}.png').convert('RGB') for s in ('front', 'back'))
+        if d['trim'][0] > d['trim'][1]:           # wide card: front above back
+            h = round(card_w * front.height / front.width)
+            imgs = [(front.resize((card_w, h), Image.LANCZOS), 0, 0), (back.resize((card_w, h), Image.LANCZOS), 0, h + gap)]
+            block_h = 2 * h + gap
+        else:                                      # upright card: front and back side by side
+            w = (card_w - gap) // 2
+            h = round(w * front.height / front.width)
+            imgs = [(front.resize((w, h), Image.LANCZOS), 0, 0), (back.resize((w, h), Image.LANCZOS), w + gap, 0)]
+            block_h = h
+        rows.append((d, notes[key], imgs, block_h))
+    label_h = 190
+    total_h = pad + sum(label_h + r[3] + pad for r in rows)
+    img = Image.new('RGB', (card_w + 2 * pad, total_h), bg)
+    draw = ImageDraw.Draw(img)
+    y = pad
+    for d, note, imgs, block_h in rows:
+        draw.text((pad, y), f"Option {d['letter']}", font=big, fill=ink)
+        draw.text((pad, y + 100), f"{d['title']}. {note}", font=small, fill=ink)
+        y += label_h
+        for im, dx, dy in imgs:
+            shadow = Image.new('RGB', im.size, (196, 188, 176))
+            img.paste(shadow, (pad + dx + 8, y + dy + 10))
+            img.paste(im, (pad + dx, y + dy))
+        y += block_h + pad
+    img.save(out / 'intisar-card-options.png', optimize=True)
+    print('wrote', out / 'intisar-card-options.png', img.size)
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
+    ap.add_argument('--design', choices=list(DESIGNS), default='fade')
+    ap.add_argument('--all', action='store_true', help='Build every option.')
     ap.add_argument('--url', help='Website address for the QR code. Leave out for a placeholder proof.')
     ap.add_argument('--out', default=str(HERE / 'out'))
-    ap.add_argument('--name', help='File name stem (default depends on proof/final).')
+    ap.add_argument('--sheet', action='store_true', help='Also make the comparison picture (needs all proofs).')
     args = ap.parse_args()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    placeholder = not args.url
-    url = args.url or 'PLACEHOLDER: the website address is not set yet'
-    stem = args.name or ('intisar-card-PROOF' if placeholder else 'intisar-card')
-    build(out / f'{stem}-print-cmyk.pdf', 'cmyk', url, placeholder)
-    build(out / f'{stem}-screen-rgb.pdf', 'rgb', url, placeholder)
-    print('wrote', out / f'{stem}-print-cmyk.pdf', 'and', out / f'{stem}-screen-rgb.pdf')
+    for key in (DESIGNS if args.all else [args.design]):
+        make(key, args.url, out)
+    if args.sheet:
+        sheet(out)
