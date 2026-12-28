@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ProjectCard } from '../components/ProjectCard'
+import { ArtCredits, ProjectCard } from '../components/ProjectCard'
 import { AskSection, TikTokBand } from '../components/Sections'
 import { Street } from '../components/Sketch'
 import { ArrowRight, Container, PhoneIcon, Portrait } from '../components/ui'
@@ -76,6 +76,7 @@ export default function Home() {
           <Reveal as="p" className="mt-8 max-w-xl text-[1rem] leading-[1.5] text-muted">
             {t(projectsCopy.disclaimer)}
           </Reveal>
+          <ArtCredits />
         </Container>
       </section>
 

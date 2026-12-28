@@ -64,6 +64,7 @@ export const projectsCopy = {
   payment: { en: 'Payment', am: 'ክፍያ' },
   down: { en: 'down payment', am: 'ቅድመ ክፍያ' },
   rest: { en: 'the rest, over 3 years', am: 'ቀሪው፣ በ3 ዓመት ውስጥ' },
+  restShort: { en: 'the rest over 3 years', am: 'ቀሪው በ3 ዓመት ውስጥ' },
   example: { en: 'Example on the starting price', am: 'በመነሻ ዋጋው ላይ ምሳሌ' },
   exampleDown: { en: 'birr down', am: 'ብር ቅድመ ክፍያ' },
   exampleRest: { en: 'birr over 3 years', am: 'ብር በ3 ዓመት ውስጥ' },
@@ -127,6 +128,50 @@ export const ask = {
 
 export const tiktok = {
   title: { en: ['Follow me', 'on [[TikTok.]]'], am: ['በቲክቶክ', '[[ይከተሉኝ።]]'] },
+}
+
+/**
+ * The drawings on the project cards. Three are made from photographs published under
+ * Creative Commons licences, which ask for these credits. Names and licences stay in
+ * Latin letters in both languages.
+ */
+export const artCredits = {
+  title: { en: 'Picture credits', am: 'የሥዕሎቹ ምንጭ' },
+  lead: {
+    en: 'The drawings on the cards are made from these photographs:',
+    am: 'በካርዶቹ ላይ ያሉት ሥዕሎች ከእነዚህ ፎቶግራፎች የተሠሩ ናቸው፦',
+  },
+  items: [
+    {
+      what: { en: 'Menelik II statue', am: 'የዳግማዊ ምኒልክ ሐውልት' },
+      by: 'VBzi',
+      photo: 'https://en.wikipedia.org/wiki/File:Menelik_II_Addis_Abeba.jpg',
+      licence: 'CC BY 2.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/2.0/',
+    },
+    {
+      what: { en: 'Steam engine', am: 'የእንፋሎት ሞተር' },
+      by: 'Geni',
+      photo: 'https://en.wikipedia.org/wiki/File:General_Purpose_Engine_BJ_7155_GDSF.JPG',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    },
+    {
+      what: { en: 'Grand Anwar Mosque', am: 'ታላቁ አንዋር መስጊድ' },
+      by: 'Gangaddis',
+      photo: 'https://en.wikipedia.org/wiki/File:Anwar_Grand_Mosque.jpg',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    },
+  ],
+  same: {
+    en: 'The drawings are shared under the same licences.',
+    am: 'ሥዕሎቹም በተመሳሳይ ፈቃድ ቀርበዋል።',
+  },
+  own: {
+    en: 'The steam engine is not the one Sebara Babur is named after. The Bethel signpost is our own drawing, not a real sign.',
+    am: 'የእንፋሎት ሞተሩ ሰባራ ባቡር የተሰየመበት አይደለም። የቤቴል ምልክት ሰሌዳ የራሳችን ሥዕል ነው፤ እውነተኛ ሰሌዳ አይደለም።',
+  },
 }
 
 export const footer = {

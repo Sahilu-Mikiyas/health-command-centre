@@ -625,6 +625,105 @@
   }
 }
 
+/* ---------------- Project cards ----------------
+   Everything about a project on one card: a pencil drawing of the area on top,
+   the facts in rows, and a dark foot with the call button. One text colour. */
+
+@layer components {
+  .full-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    box-shadow: 0 34px 50px -40px rgb(24 21 17 / 0.55);
+  }
+  .full-card .chip {
+    --label: var(--color-ink);
+  }
+  .full-card .chip i {
+    background: currentColor;
+  }
+  .card-art {
+    position: relative;
+    display: block;
+    height: 17rem;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--color-sand);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .card-art img {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    height: 88%;
+    max-width: 96%;
+    object-fit: contain;
+    object-position: center bottom;
+    mix-blend-mode: multiply;
+    transform: translateX(-50%);
+  }
+  .card-art-empty {
+    height: 3.4rem;
+  }
+  .card-art-labels {
+    position: absolute;
+    inset: 0.95rem 1.1rem auto 1.1rem;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-foot {
+    padding: 1rem 1.5rem 1.1rem;
+    background: var(--color-ink);
+  }
+  .facts > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 0.85rem 0;
+    border-top: 1px solid var(--color-line);
+  }
+  .facts > div:last-child {
+    border-bottom: 1px solid var(--color-line);
+  }
+  .facts dt {
+    color: var(--color-muted);
+    font-size: 0.9688rem;
+    line-height: 1.4;
+  }
+  .facts dd {
+    text-align: right;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .facts dd.display {
+    font-size: 1.32rem;
+    font-weight: 430;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .credits summary {
+    display: inline-block;
+    cursor: pointer;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    list-style: none;
+  }
+  .credits summary::-webkit-details-marker {
+    display: none;
+  }
+  .credits a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
 /* ---------------- Calm mode ---------------- */
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,4 @@
-import { ProjectCard } from '../components/ProjectCard'
+import { ArtCredits, ProjectCard } from '../components/ProjectCard'
 import { Container } from '../components/ui'
 import { projectsCopy } from '../content/copy'
 import { projects } from '../content/projects'
@@ -24,6 +24,7 @@ export default function Projects() {
         <Reveal as="p" className="mt-8 max-w-xl text-[1rem] leading-[1.5] text-muted">
           {t(projectsCopy.disclaimer)}
         </Reveal>
+        <ArtCredits />
       </Container>
     </section>
   )

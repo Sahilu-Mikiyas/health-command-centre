@@ -1,0 +1,207 @@
+<!doctype html>
+<!--
+  The Bethel signpost on its project card: a small 3D model, rendered here and then
+  turned into a pencil drawing with pencil.py (same folder). It is our own invention,
+  not a real sign. To render it again, serve this folder over http with three.js
+  installed beside it (npm install three) and two font files next to this page:
+  ethiopic.woff2 (Noto Serif Ethiopic) and serif600.ttf (the card's serif, weight 600).
+  Open it in a browser with WebGL and save the canvas.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#f6f6f6}canvas{display:block}</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from './node_modules/three/build/three.module.js';
+
+const W = 1600, H = 1500;
+
+// ---------- lettering for the two plates ----------
+const eth = new FontFace('Eth', 'url(ethiopic.woff2)', { weight: '100 900' });
+const fra = new FontFace('Fra', 'url(serif600.ttf)', { weight: '600' });
+await Promise.all([eth.load(), fra.load()]);
+document.fonts.add(eth); document.fonts.add(fra);
+
+function grain(ctx, w, h, amount) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * amount;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  ctx.putImageData(img, 0, 0);
+  // a few faint streaks of weather running down
+  ctx.globalAlpha = 0.05;
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * w, len = h * (0.2 + rnd() * 0.6);
+    const g = ctx.createLinearGradient(0, 0, 0, len);
+    g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, rnd() * h * 0.2, 2 + rnd() * 5, len);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function namePlateTexture() {
+  const w = 1900, h = 660;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f4f2ec'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#1b1b1b'; x.lineWidth = 16;
+  const r = 58, m = 46;
+  x.beginPath(); x.roundRect(m, m, w - 2 * m, h - 2 * m, r); x.stroke();
+  x.fillStyle = '#1b1b1b'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.font = '700 300px Eth';
+  x.fillText('ቤቴል', w / 2, 344);
+  x.font = '600 150px Fra';
+  const word = 'BETHEL', track = 50;
+  let total = 0; for (const ch of word) total += x.measureText(ch).width + track; total -= track;
+  let px = w / 2 - total / 2; x.textAlign = 'left';
+  for (const ch of word) { x.fillText(ch, px, 556); px += x.measureText(ch).width + track; }
+  grain(x, w, h, 16);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+function triangleTexture() {
+  const s = 1024;
+  const c = document.createElement('canvas'); c.width = s; c.height = s;
+  const x = c.getContext('2d');
+  x.fillStyle = '#7d2a22'; x.fillRect(0, 0, s, s);                 // the red border, which the pencil reads as a dark band
+  // white inside, as a smaller triangle
+  const tri = (k) => { const cx = s / 2, top = s * (0.5 - 0.5 * k) + s * 0.07 * (1 - k), base = s * (0.5 + 0.5 * k) - s * 0.035 * (1 - k); x.beginPath(); x.moveTo(cx, top); x.lineTo(cx + (base - top) / Math.sqrt(3), base); x.lineTo(cx - (base - top) / Math.sqrt(3), base); x.closePath(); };
+  x.fillStyle = '#f4f2ec'; x.lineJoin = 'round'; x.lineWidth = 30; x.strokeStyle = '#f4f2ec';
+  tri(0.74); x.fill(); x.stroke();
+  // the crossroads mark
+  x.fillStyle = '#1b1b1b';
+  const cx = s / 2, cy = s * 0.615;
+  x.fillRect(cx - 34, cy - 150, 68, 300);
+  x.fillRect(cx - 150, cy - 26, 300, 52);
+  grain(x, s, s, 16);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+// ---------- scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf6f6f6);
+const camera = new THREE.PerspectiveCamera(25, W / H, 0.1, 100);
+camera.position.set(2.7, 1.25, 8.3); camera.lookAt(0.12, 1.62, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xbdbdbd, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 2.5);
+sun.position.set(-5.5, 8, 5.5); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 7; sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 7, bottom: -3, near: 0.5, far: 30 });
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(6, 3, 6); scene.add(fill);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.5 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const paint = (color, rough = 0.6) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.15 });
+const post = new THREE.Group(); scene.add(post);
+const add = (mesh, cast = true) => { mesh.castShadow = cast; mesh.receiveShadow = true; post.add(mesh); return mesh; };
+
+// footing and pole
+const foot = add(new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.4, 0.2, 48), paint(0xb9b6b0, 0.95))); foot.position.y = 0.1;
+const pole = add(new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 3.0, 32), paint(0x3d3d3d, 0.5))); pole.position.y = 1.5;
+for (const y of [0.42, 1.32]) { const band = add(new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.07, 32), paint(0x2e2e2e, 0.45))); band.position.y = y; }
+const cap = add(new THREE.Mesh(new THREE.SphereGeometry(0.105, 32, 24), paint(0x353535, 0.4))); cap.position.y = 3.07;
+const neck = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.085, 0.1, 32), paint(0x353535, 0.45))); neck.position.y = 2.98;
+
+function plate(shape, texture, bbox) {
+  const body = new THREE.ExtrudeGeometry(shape, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 3, curveSegments: 24 });
+  const g = new THREE.Group();
+  const back = new THREE.Mesh(body, paint(0x4a4a4a, 0.55)); back.castShadow = true; back.receiveShadow = true; g.add(back);
+  const faceGeo = new THREE.ShapeGeometry(shape, 24);
+  const pos = faceGeo.attributes.position, uv = faceGeo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - bbox.x0) / (bbox.x1 - bbox.x0), (pos.getY(i) - bbox.y0) / (bbox.y1 - bbox.y0));
+  const face = new THREE.Mesh(faceGeo, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.55, metalness: 0.05 }));
+  face.position.z = 0.0545; face.receiveShadow = false; g.add(face);   // the lettering stays clear of the arms' shadows
+  return g;
+}
+
+// the name plate
+{
+  const w = 1.95, h = 0.68, r = 0.07;
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+  s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); s.lineTo(-w / 2 + r, h / 2);
+  s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  const p = plate(s, namePlateTexture(), { x0: -w / 2, x1: w / 2, y0: -h / 2, y1: h / 2 });
+  p.position.set(0, 1.76, 0.075); post.add(p);
+  for (const [bx, by] of [[-0.84, 0.25], [0.84, 0.25], [-0.84, -0.25], [0.84, -0.25]]) {
+    const bolt = add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 16), paint(0x2a2a2a, 0.4)));
+    bolt.rotation.x = Math.PI / 2; bolt.position.set(bx, 1.76 + by, 0.075 + 0.066);
+  }
+}
+// four arms, one for each road that meets here. They carry no names.
+function armTexture() {
+  const w = 1100, h = 250;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f4f2ec'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#1b1b1b'; x.lineWidth = 9; x.lineJoin = 'round';
+  const m = 30, tip = 150;
+  x.beginPath(); x.moveTo(m, m); x.lineTo(w - tip, m); x.lineTo(w - m - 22, h / 2); x.lineTo(w - tip, h - m); x.lineTo(m, h - m); x.closePath(); x.stroke();
+  x.fillStyle = '#1b1b1b';
+  for (const k of [0, 1, 2]) {                                   // three chevrons running to the point
+    const cx = w - tip - 70 - k * 78, a = 44, t = 20;
+    x.beginPath(); x.moveTo(cx - a, h / 2 - a); x.lineTo(cx - a + t, h / 2 - a); x.lineTo(cx + t, h / 2); x.lineTo(cx - a + t, h / 2 + a); x.lineTo(cx - a, h / 2 + a); x.lineTo(cx, h / 2); x.closePath(); x.fill();
+  }
+  grain(x, w, h, 16);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+{
+  const x0 = 0.085, len = 1.02, hh = 0.115, tip = 0.14;
+  const s = new THREE.Shape();
+  s.moveTo(x0, -hh); s.lineTo(x0 + len - tip, -hh); s.lineTo(x0 + len, 0); s.lineTo(x0 + len - tip, hh); s.lineTo(x0, hh); s.closePath();
+  const tex = armTexture();
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(1 / len, 1 / (2 * hh)); tex.offset.set(-x0 / len, 0.5);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 });
+  geo.translate(0, 0, -0.02);
+  const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.05 });
+  const edgeMat = paint(0x3a3a3a, 0.5);
+  const arm = (deg, y) => {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(geo, [faceMat, edgeMat]); m.castShadow = true; m.receiveShadow = true; g.add(m);
+    const clampA = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 0.075), paint(0x2e2e2e, 0.45)); clampA.position.set(0.06, 0, 0); clampA.castShadow = true; g.add(clampA);
+    g.rotation.y = THREE.MathUtils.degToRad(deg); g.position.y = y; post.add(g);
+  };
+  arm(-28, 2.74); arm(152, 2.74);
+  arm(62, 2.44); arm(242, 2.44);
+  for (const y of [2.44, 2.74]) { const ring = add(new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.17, 32), paint(0x2e2e2e, 0.45))); ring.position.y = y; }
+}
+
+// a little ground life: stones and tufts of grass
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 9; i++) {
+  const st = add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.05 + rnd() * 0.07, 1), paint(0xa9a6a0, 0.95)));
+  const ang = rnd() * Math.PI * 2, rad = 0.55 + rnd() * 1.1;
+  st.position.set(Math.cos(ang) * rad, 0.03, Math.sin(ang) * rad * 0.7 + 0.2); st.scale.y = 0.6;
+}
+for (let k = 0; k < 9; k++) {
+  const ang = rnd() * Math.PI * 2, rad = 0.42 + rnd() * 0.9;
+  const cx = Math.cos(ang) * rad, cz = Math.sin(ang) * rad * 0.7 + 0.15;
+  for (let i = 0; i < 7; i++) {
+    const hgt = 0.16 + rnd() * 0.22;
+    const blade = add(new THREE.Mesh(new THREE.ConeGeometry(0.012, hgt, 5), paint(0x6f6f6a, 0.9)));
+    blade.position.set(cx + (rnd() - 0.5) * 0.12, hgt / 2, cz + (rnd() - 0.5) * 0.1);
+    blade.rotation.z = (rnd() - 0.5) * 0.7; blade.rotation.x = (rnd() - 0.5) * 0.5;
+  }
+}
+
+post.rotation.y = -0.1;
+renderer.render(scene, camera);
+window.__done = true;
+</script>
+</body>
+</html>
