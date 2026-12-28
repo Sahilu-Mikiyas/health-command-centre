@@ -219,9 +219,11 @@ export default function ProjectDetail() {
       {!p.soon && (
         <section className="py-12 lg:py-20">
           <Container className="grid gap-14 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-20">
-            <Reveal className="lg:col-span-2">
-              <PhotoSlot name={name} />
-            </Reveal>
+            {site.showPhotoSlots && (
+              <Reveal className="lg:col-span-2">
+                <PhotoSlot name={name} />
+              </Reveal>
+            )}
 
             {p.groups.map((g, i) => (
               <Reveal key={i}>

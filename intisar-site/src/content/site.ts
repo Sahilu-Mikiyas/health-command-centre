@@ -18,7 +18,7 @@ export const site = {
 
   /**
    * Draft helper: shows a marked box where a real project photo will go.
-   * Turn off (or add real photos) before the site goes live.
+   * Off on the live site. Turn on only while reviewing a draft.
    */
-  showPhotoSlots: true,
+  showPhotoSlots: false,
 }
