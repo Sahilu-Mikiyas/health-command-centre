@@ -68,6 +68,10 @@ PALETTES = {
         'fade1': CMYKColor(0, 0.04, 0.05, 0),
         'fade2': CMYKColor(0, 0.25, 0.38, 0),
         'fade3': CMYKColor(0, 0.52, 0.74, 0),
+        # Minimal set: one ink only. "black" is a rich black for large solid areas.
+        'k': CMYKColor(0, 0, 0, 1),
+        'black': CMYKColor(0.60, 0.40, 0.40, 1),
+        'cotton': CMYKColor(0, 0.01, 0.03, 0),
     },
     # Screen twins. The orange and its fade are sampled from her profile picture.
     'rgb': {
@@ -75,6 +79,7 @@ PALETTES = {
         'forest': rgb('#1E4A3B'), 'deep': rgb('#153529'), 'sage': rgb('#DCE6DA'), 'peach': rgb('#FAE1CF'),
         'apricot': rgb('#F3A77C'), 'clay': rgb('#BF5327'), 'orange': rgb('#F76921'),
         'fade1': rgb('#FEF3EF'), 'fade2': rgb('#FFBE9E'), 'fade3': rgb('#F78748'),
+        'k': rgb('#141414'), 'black': rgb('#111111'), 'cotton': rgb('#FBF9F4'),
     },
 }
 
@@ -598,6 +603,131 @@ def portrait_back(c, pal, f, pw, ph, url, placeholder):
     draw_text(c, f['sans'], 'TikTok  ' + TIKTOK, mid, py - 17.2, 8.0, ivory, anchor='middle')
 
 
+
+# ---------------------------------------------------------------- Minimal set (E to H)
+# One lettering colour per side. No coloured words, no pictures, lots of empty space.
+# What makes these feel expensive is the paper and finish, so see the notes in the sheet.
+
+
+def qr_plain(c, pal, f, x, y, size, url, placeholder, colour, band='k', band_text='cotton'):
+    """The code straight on the card, no panel. x, y = lower-left corner in mm."""
+    draw_qr(c, url, x, y, size, pal[colour])
+    if placeholder:
+        c.saveState()
+        c.translate((x + size / 2) * MM, (y + size / 2) * MM)
+        c.rotate(-24)
+        c.setFillColor(pal[band])
+        c.rect(-15.5 * MM, -2.7 * MM, 31 * MM, 5.4 * MM, stroke=0, fill=1)
+        draw_text(c, f['sans'], 'PLACEHOLDER', 0, -1.1, 8.6, pal[band_text], 0.12, anchor='middle')
+        c.restoreState()
+
+
+def centred_name(c, f, pw, ph, colour, name_w=37.0, on_dark=False):
+    """INTISAR in spaced capitals, a short hairline, REALTOR beneath. Nothing else."""
+    cx, cy = pw / 2, ph / 2
+    track = 0.30
+    face = f['sturdy'] if on_dark else f['fine']
+    small = f['sans'] if on_dark else f['caps']
+    size = fit_size(face, NAME.upper(), name_w, track)
+    # optical centring: spaced capitals carry trailing space, so nudge right by half a gap
+    nudge = track * size / MM / 2
+    draw_text(c, face, NAME.upper(), cx + nudge, cy + 1.4, size, colour, track, anchor='middle')
+    rule(c, cx - 4.0, cx + 4.0, cy - 2.4, colour, 0.28 if on_dark else 0.2)
+    rsize, rtrack = (8.2, 0.36) if on_dark else (7.6, 0.38)
+    draw_text(c, small, ROLE, cx + rtrack * rsize / MM / 2, cy - 6.7, rsize, colour, rtrack, anchor='middle')
+
+
+def details_block(c, f, pw, ph, colour, on_dark=False):
+    """Back, left side: a small label at the top, phone and TikTok at the bottom."""
+    left = BLEED + SAFE
+    small, size = (f['sans'], 8.0) if on_dark else (f['caps'], 7.5)
+    draw_text(c, small, 'SCAN FOR PROJECTS AND PRICES', left, ph - BLEED - SAFE - 2.7, size, colour, 0.2 if not on_dark else 0.16)
+    draw_text(c, f['sturdy'] if on_dark else f['fine'], PHONE, left, BLEED + SAFE + 5.4, 13.0, colour, 0.02)
+    draw_text(c, small, 'TIKTOK  ' + TIKTOK.upper(), left, BLEED + SAFE + 0.3, size, colour, 0.14 if not on_dark else 0.1)
+
+
+def cotton_front(c, pal, f, pw, ph):
+    flood(c, pal['cotton'], pw, ph)
+    centred_name(c, f, pw, ph, pal['k'])
+
+
+def cotton_back(c, pal, f, pw, ph, url, placeholder):
+    flood(c, pal['cotton'], pw, ph)
+    details_block(c, f, pw, ph, pal['k'])
+    size = 19.0
+    qr_plain(c, pal, f, pw - BLEED - SAFE - size, BLEED + SAFE, size, url, placeholder, 'k')
+
+
+def noir_front(c, pal, f, pw, ph):
+    flood(c, pal['black'], pw, ph)
+    centred_name(c, f, pw, ph, pal['cotton'], name_w=39.0, on_dark=True)
+
+
+def noir_back(c, pal, f, pw, ph, url, placeholder):
+    flood(c, pal['black'], pw, ph)
+    details_block(c, f, pw, ph, pal['cotton'], on_dark=True)
+    panel, quiet = 23.0, 2.2
+    x, y = pw - BLEED - SAFE - panel, BLEED + SAFE
+    c.setFillColor(pal['cotton'])
+    c.rect(x * MM, y * MM, panel * MM, panel * MM, stroke=0, fill=1)
+    qr_plain(c, pal, f, x + quiet, y + quiet, panel - 2 * quiet, url, placeholder, 'k')
+
+
+def one_line_city(c, colour, pw, base, seed=5, w=0.22):
+    """A city in a single unbroken line: up, across, down, along. No windows, no shading."""
+    rnd = random.Random(seed)
+    pts = [(-1.5, base)]
+    x = -1.5
+    while x < pw + 1.5:
+        gap = rnd.uniform(0.9, 2.2)
+        width = rnd.uniform(3.0, 6.2)
+        h = rnd.uniform(3.2, 11.5)
+        x += gap
+        pts += [(x, base), (x, base + h)]
+        if rnd.random() < 0.4 and width > 4:            # a stepped top
+            step = rnd.uniform(1.0, 2.0)
+            inset = width * rnd.uniform(0.22, 0.34)
+            pts += [(x + inset, base + h), (x + inset, base + h + step),
+                    (x + width - inset, base + h + step), (x + width - inset, base + h)]
+        x += width
+        pts += [(x, base + h), (x, base)]
+    pts.append((pw + 1.5, base))
+    path = c.beginPath()
+    path.moveTo(pts[0][0] * MM, pts[0][1] * MM)
+    for px, py in pts[1:]:
+        path.lineTo(px * MM, py * MM)
+    c.setStrokeColor(colour)
+    c.setLineWidth(w * MM)
+    c.setLineJoin(0)
+    c.setLineCap(0)
+    c.drawPath(path, stroke=1, fill=0)
+
+
+def line_front(c, pal, f, pw, ph):
+    k = pal['k']
+    flood(c, pal['cotton'], pw, ph)
+    one_line_city(c, k, pw, BLEED + 6.5)
+    left = BLEED + SAFE
+    size = 25.0
+    base = ph - BLEED - SAFE - cap_mm(f['fine'], size)
+    draw_text(c, f['fine'], NAME, left, base, size, k, -0.005)
+    draw_text(c, f['caps'], ROLE, left + 0.3, base - 5.4, 7.6, k, 0.38)
+
+
+def line_back(c, pal, f, pw, ph, url, placeholder):
+    cotton_back(c, pal, f, pw, ph, url, placeholder)
+
+
+def field_front(c, pal, f, pw, ph):
+    # Her orange as one flat field (no fade), lettering in black only.
+    flood(c, pal['orange'], pw, ph)
+    centred_name(c, f, pw, ph, pal['k'])
+
+
+def field_back(c, pal, f, pw, ph, url, placeholder):
+    cotton_back(c, pal, f, pw, ph, url, placeholder)
+
+
 # ---------------------------------------------------------------- build
 
 DESIGNS = {
@@ -605,12 +735,19 @@ DESIGNS = {
     'ivory': dict(letter='B', title='Ivory sketch', trim=(90.0, 50.0), front=ivory_front, back=ivory_back),
     'forest': dict(letter='C', title='Deep forest', trim=(90.0, 50.0), front=forest_front, back=forest_back),
     'portrait': dict(letter='D', title='Portrait', trim=(50.0, 90.0), front=portrait_front, back=portrait_back),
+    'cotton': dict(letter='E', title='Cotton', trim=(90.0, 50.0), front=cotton_front, back=cotton_back, group='minimal'),
+    'noir': dict(letter='F', title='Noir', trim=(90.0, 50.0), front=noir_front, back=noir_back, group='minimal'),
+    'line': dict(letter='G', title='One line', trim=(90.0, 50.0), front=line_front, back=line_back, group='minimal'),
+    'field': dict(letter='H', title='Orange field', trim=(90.0, 50.0), front=field_front, back=field_back, group='minimal'),
 }
 
 
 def faces():
     return {'serif': Face('serif-600.ttf'), 'italic': Face('serif-600-italic.ttf'),
-            'sans': Face('sans-700.ttf'), 'eth': Face('ethiopic-serif-700.ttf')}
+            'sans': Face('sans-700.ttf'), 'eth': Face('ethiopic-serif-700.ttf'),
+            'fine': Face('serif-470.ttf'), 'caps': Face('sans-600.ttf'),
+            # Sturdier cut for white lettering on black, so thin strokes do not fill in.
+            'sturdy': Face('serif-sturdy.ttf')}
 
 
 def build(path, key, mode, url, placeholder):
@@ -667,8 +804,8 @@ def make(key, url, out):
     print('wrote', out / f'{stem}-print-cmyk.pdf', '+ front and back pictures')
 
 
-def sheet(out):
-    """One tall picture for a phone: every option, front above back, with a big label."""
+def sheet(out, group=None, name='intisar-card-options.png'):
+    """One tall picture for a phone: every option in the group, front above back, with a big label."""
     from PIL import Image, ImageDraw, ImageFont
     card_w, pad, gap = 1180, 70, 34
     bg, ink = (233, 227, 216), (29, 43, 37)
@@ -679,9 +816,15 @@ def sheet(out):
         'ivory': 'Quiet ivory front, forest back',
         'forest': 'Dark front, name in the centre',
         'portrait': 'Upright card, her photo on the front',
+        'cotton': 'Black on warm white. Only her name on the front',
+        'noir': 'Matte black both sides, white lettering',
+        'line': 'Her name and a city in one unbroken line',
+        'field': 'Her orange as a flat field, black lettering',
     }
     rows = []
     for key, d in DESIGNS.items():
+        if d.get('group') != group:
+            continue
         stem = stem_for(key, True)
         front, back = (Image.open(out / f'{stem}-{s}.png').convert('RGB') for s in ('front', 'back'))
         if d['trim'][0] > d['trim'][1]:           # wide card: front above back
@@ -708,8 +851,8 @@ def sheet(out):
             img.paste(shadow, (pad + dx + 8, y + dy + 10))
             img.paste(im, (pad + dx, y + dy))
         y += block_h + pad
-    img.save(out / 'intisar-card-options.png', optimize=True)
-    print('wrote', out / 'intisar-card-options.png', img.size)
+    img.save(out / name, optimize=True)
+    print('wrote', out / name, img.size)
 
 
 if __name__ == '__main__':
@@ -719,11 +862,19 @@ if __name__ == '__main__':
     ap.add_argument('--url', help='Website address for the QR code. Leave out for a placeholder proof.')
     ap.add_argument('--out', default=str(HERE / 'out'))
     ap.add_argument('--sheet', action='store_true', help='Also make the comparison picture (needs all proofs).')
+    ap.add_argument('--minimal', action='store_true', help='Build the minimal set (E to H) and its comparison picture.')
     args = ap.parse_args()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for key in (DESIGNS if args.all else [args.design]):
-        make(key, args.url, out)
-    if args.sheet:
-        sheet(out)
+    if args.minimal:
+        for key, d in DESIGNS.items():
+            if d.get('group') == 'minimal':
+                make(key, args.url, out)
+        if not args.url:
+            sheet(out, 'minimal', 'intisar-card-minimal-options.png')
+    else:
+        for key in (DESIGNS if args.all else [args.design]):
+            make(key, args.url, out)
+        if args.sheet:
+            sheet(out)
