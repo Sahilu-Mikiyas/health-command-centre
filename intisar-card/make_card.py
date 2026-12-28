@@ -803,7 +803,7 @@ def fadelux_back(c, pal, f, pw, ph, url, placeholder):
     cotton_back(c, pal, f, pw, ph, url, placeholder)
 
 
-def fadesketch_front(c, pal, f, pw, ph):
+def fadesketch_front(c, pal, f, pw, ph, phone=True):
     # The fade with the hand-drawn buildings from the first proof, smaller and quieter, all in black.
     k = pal['k']
     fade_fill(c, pal, 0, ph, page_rect(c, pw, ph))
@@ -812,7 +812,13 @@ def fadesketch_front(c, pal, f, pw, ph):
     left = BLEED + SAFE
     size = fit_size(f['fine'], NAME.upper(), 30.0, 0.30)
     name_block(c, f, left, ph - BLEED - SAFE - cap_mm(f['fine'], size), k, 30.0, align='start')
-    draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 0.4, 12.2, k, 0.02)
+    if phone:
+        draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 0.4, 12.2, k, 0.02)
+
+
+def fadesketch_front_clean(c, pal, f, pw, ph):
+    """The same front without the phone number: name and drawing only. The number is on the back."""
+    fadesketch_front(c, pal, f, pw, ph, phone=False)
 
 
 def fadesketch_back(c, pal, f, pw, ph, url, placeholder):
@@ -1695,7 +1701,7 @@ def simple_back(c, pal, f, pw, ph, url, placeholder):
     k = pal['k']
     flood(c, pal['cotton'], pw, ph)
 
-    # ---- right: a small crane carrying the code. No other drawing.
+    # ---- right: the crane carrying the code (the one Mikiyas liked). No other drawing.
     size = 23.4
     bx0, by0 = 61.6, 10.8
     cx = bx0 + size / 2
@@ -1704,23 +1710,26 @@ def simple_back(c, pal, f, pw, ph, url, placeholder):
     s = pro_crane(c, k, mast, jib, tip=bx0 - 1.0, tail=pw + 2.0, cx=cx, hook_y=hook_y)
     hang_block(c, pal, f, s, bx0, by0, size, cx, hook_y, url, placeholder, line=True, quiet=2.0)
 
-    # ---- middle: her block, centred on one axis. Name large; everything else one small size.
-    ax = 43.6
+    # ---- middle: her block, centred on one axis. Light lettering throughout.
+    ax = 43.0
     name_size = fit_size(f['fine'], NAME.upper(), 24.0, 0.30)
-    small, track = 7.6, 0.34
-    y = 39.6
+    small, track = 7.5, 0.34
+    y = 39.4
     draw_text(c, f['fine'], NAME.upper(), ax + 0.30 * name_size / MM / 2, y, name_size, k, 0.30, anchor='middle')
-    rule(c, ax - 4.0, ax + 4.0, y - 3.5, k, 0.2)
+    rule(c, ax - 4.0, ax + 4.0, y - 3.5, k, 0.18)
     line = ROLE + ' AT'
-    draw_text(c, f['caps'], line, ax + track * small / MM / 2, y - 7.6, small, k, track, anchor='middle')
+    draw_text(c, f['light'], line, ax + track * small / MM / 2, y - 7.6, small, k, track, anchor='middle')
     lh = 9.2
     emarosh_logo(c, ax - lh * EMAROSH_ASPECT / 2, y - 19.0, lh)
-    info = 8.6
-    draw_text(c, f['caps'], PHONE, ax + 0.08 * info / MM / 2, y - 25.0, info, k, 0.08, anchor='middle')
-    hw = text_width(f['caps'], TIKTOK, info, 0.02)
-    row = 3.2 + 1.3 + hw
-    tiktok_mark(c, ax - row / 2, y - 29.9, 3.2, k)
-    draw_text(c, f['caps'], TIKTOK, ax - row / 2 + 3.2 + 1.3, y - 29.4, info, k, 0.02)
+    # number in a light serif; the TikTok handle in a light italic serif
+    num = 10.0
+    draw_text(c, f['text'], PHONE, ax + 0.05 * num / MM / 2, y - 24.8, num, k, 0.05, anchor='middle')
+    hsize = 9.8
+    hw_ = text_width(f['textitalic'], TIKTOK, hsize, 0.015)
+    mark = 2.5
+    row = mark + 1.3 + hw_
+    tiktok_mark(c, ax - row / 2, y - 29.3, mark, k)
+    draw_text(c, f['textitalic'], TIKTOK, ax - row / 2 + mark + 1.3, y - 29.2, hsize, k, 0.015)
 
 
 # ---------------------------------------------------------------- build
@@ -1748,7 +1757,7 @@ DESIGNS = {
     'herolight': dict(letter='N1', title='Billboard is the hero', trim=(90.0, 50.0), front=fadesketch_front, back=hero_light_back, group='improved'),
     'heronight': dict(letter='N2', title='Night billboard', trim=(90.0, 50.0), front=fadesketch_front, back=hero_night_back, group='improved'),
     'craneonly': dict(letter='N3', title='Crane only', trim=(90.0, 50.0), front=fadesketch_front, back=crane_only_back, group='improved'),
-    'simple': dict(letter='SIMPLE', title='Simple back', trim=(90.0, 50.0), front=fadesketch_front, back=simple_back, group='simple'),
+    'simple': dict(letter='SIMPLE', title='Simple back', trim=(90.0, 50.0), front=fadesketch_front_clean, back=simple_back, group='simple'),
     'sampleday': dict(letter='S1', title='Day', trim=(90.0, 50.0), front=fadesketch_front, back=sample_day_back, group='sampling'),
     'samplesunset': dict(letter='S2', title='Sunset', trim=(90.0, 50.0), front=fadesketch_front, back=sample_sunset_back, group='sampling'),
     'samplenight': dict(letter='S3', title='Night', trim=(90.0, 50.0), front=fadesketch_front, back=sample_night_back, group='sampling'),
@@ -1760,7 +1769,9 @@ def faces():
             'sans': Face('sans-700.ttf'), 'eth': Face('ethiopic-serif-700.ttf'),
             'fine': Face('serif-470.ttf'), 'caps': Face('sans-600.ttf'),
             # Sturdier cut for white lettering on black, so thin strokes do not fill in.
-            'sturdy': Face('serif-sturdy.ttf')}
+            'sturdy': Face('serif-sturdy.ttf'),
+            # Lighter cuts for the simple back: regular serif, a light italic, a regular sans
+            'text': Face('serif-text.ttf'), 'textitalic': Face('serif-text-italic.ttf'), 'light': Face('sans-450.ttf')}
 
 
 def build(path, key, mode, url, placeholder):
