@@ -76,6 +76,8 @@ PALETTES = {
         'glow': CMYKColor(0, 0.36, 0.52, 0),
         'glowmid': CMYKColor(0, 0.12, 0.19, 0),
         'screenedge': CMYKColor(0, 0.07, 0.10, 0),
+        'grey': CMYKColor(0, 0, 0, 0.34),
+        'nightline': CMYKColor(0, 0.01, 0.03, 0),
         'nightglow': CMYKColor(0, 0.50, 0.80, 0),
         'nightmid': CMYKColor(0.30, 0.62, 0.85, 0.52),
     },
@@ -88,6 +90,7 @@ PALETTES = {
         'k': rgb('#141414'), 'black': rgb('#111111'), 'cotton': rgb('#FBF9F4'),
         'glow': rgb('#FBB587'), 'glowmid': rgb('#FCE2CF'), 'screenedge': rgb('#FDEEE3'),
         'nightglow': rgb('#F7964A'), 'nightmid': rgb('#5E3A1E'),
+        'grey': rgb('#B4B1AB'), 'nightline': rgb('#FBF9F4'),
     },
 }
 
@@ -1464,6 +1467,262 @@ def crane_only_back(c, pal, f, pw, ph, url, placeholder):
     draw_text(c, f['caps'], TIKTOK, left + 4.4, BLEED + SAFE + 0.5, 8.2, k, 0.0)
 
 
+
+# ---------------------------------------------------------------- Crane sampling: three finished takes (S1 to S3)
+# Mikiyas chose "crane only". These are three designed variations of that one idea:
+#   S1 Day     the cleanest: long cable, the label set upright beside the code, one tiny orange light
+#   S2 Sunset  the front's fade becomes a sun behind the code; the label runs round its edge
+#   S3 Night   black card, the code glows like an LED panel, a small lit sign for Emarosh
+
+
+def pro_crane(c, colour, mast, jib, tip, tail, cx, hook_y, wmin=0.12, ground=-1.0, seed=41):
+    """A properly built tower crane: lattice mast, cab, truss jib, tower top with pendants,
+    counterweights, trolley, double rope and hook block. Returns the hook's lower point (x, y)."""
+    s = Sketch(c, colour, seed)
+    w = lambda v: max(v, wmin)
+    hw = 0.68                                              # half width of the mast
+    s.line(mast - hw, ground, mast - hw, jib - 0.2, w(0.24))
+    s.line(mast + hw, ground, mast + hw, jib - 0.2, w(0.24))
+    y, flip = 1.2, False
+    while y < jib - 2.2:                                   # zig-zag lattice
+        a, b = (mast - hw, mast + hw) if flip else (mast + hw, mast - hw)
+        s.line(a, y, b, y + 1.7, w(0.12))
+        s.line(mast - hw, y + 1.7, mast + hw, y + 1.7, w(0.12))
+        y, flip = y + 1.7, not flip
+    # slewing ring and cab
+    s.line(mast - 1.2, jib - 0.2, mast + 1.2, jib - 0.2, w(0.3))
+    s.box(mast - 3.0, jib - 2.5, mast - 1.2, jib - 0.5, w(0.18), 0)
+    s.line(mast - 3.0, jib - 1.5, mast - 1.2, jib - 1.5, w(0.12))
+    # jib: a shallow truss that tapers to the tip
+    depth = 1.15
+    s.line(tip, jib, mast, jib, w(0.26), 0.2)
+    s.line(tip + 1.2, jib + 0.25, mast, jib + depth, w(0.2))
+    x, up = tip + 1.6, True
+    while x < mast - 1.9:
+        f0 = (x - tip) / (mast - tip)
+        f1 = (x + 1.9 - tip) / (mast - tip)
+        y0 = jib + (0.25 + (depth - 0.25) * f0 if up else 0)
+        y1 = jib + (0 if up else 0.25 + (depth - 0.25) * f1)
+        s.line(x, y0, x + 1.9, y1, w(0.12))
+        x, up = x + 1.9, not up
+    # counter-jib and its weights
+    s.line(mast, jib, tail, jib, w(0.26), 0.2)
+    s.line(mast, jib + depth, tail - 0.4, jib + 0.3, w(0.18))
+    for k in range(2):
+        s.fill(tail - 2.6 + k * 1.45, jib - 2.1, tail - 1.45 + k * 1.45, jib - 0.15)
+    # tower top and pendants
+    apex = jib + 4.4
+    s.line(mast - hw, jib + depth, mast, apex, w(0.2))
+    s.line(mast + hw, jib + depth, mast, apex, w(0.2))
+    s.line(mast, apex, tip + (mast - tip) * 0.36, jib + 0.6, w(0.12))
+    s.line(mast, apex, tail - 0.6, jib + 0.3, w(0.12))
+    # trolley, double rope, hook block
+    s.box(cx - 1.1, jib - 0.95, cx + 1.1, jib - 0.1, w(0.16), 0)
+    s.line(cx - 0.32, jib - 0.95, cx - 0.32, hook_y + 1.15, w(0.12))
+    s.line(cx + 0.32, jib - 0.95, cx + 0.32, hook_y + 1.15, w(0.12))
+    s.box(cx - 0.7, hook_y, cx + 0.7, hook_y + 1.15, w(0.16), 0)
+    return s
+
+
+def hang_block(c, pal, f, s, bx0, by0, size, cx, hook_y, url, placeholder, line, quiet=2.3, wmin=0.12):
+    """The white block with the code, on two slings from the hook."""
+    w = lambda v: max(v, wmin)
+    bx1, by1 = bx0 + size, by0 + size
+    s.line(cx, hook_y, bx0 + 0.9, by1 + 0.1, w(0.14))
+    s.line(cx, hook_y, bx1 - 0.9, by1 + 0.1, w(0.14))
+    c.setFillColor(pal['white'])
+    c.rect(bx0 * MM, by0 * MM, size * MM, size * MM, stroke=0, fill=1)
+    if line:
+        s.box(bx0, by0, bx1, by1, 0.24, 0.5)
+    qr_plain(c, pal, f, bx0 + quiet, by0 + quiet, size - 2 * quiet, url, placeholder, 'k')
+
+
+def upright_text(c, face, text, x, y, size, colour, tracking):
+    """Text set upright (reading from the bottom up), centred on y."""
+    c.saveState()
+    c.translate(x * MM, y * MM)
+    c.rotate(90)
+    draw_text(c, face, text, tracking * size / MM / 2, 0, size, colour, tracking, anchor='middle')
+    c.restoreState()
+
+
+def text_on_arc(c, face, text, cx, cy, radius, mid_deg, size, colour, tracking):
+    """Text running clockwise round a circle, tops pointing outwards, centred on mid_deg."""
+    scale = size / face.upm
+    glyphs = face.shape(text)
+    advs = [(adv + tracking * face.upm) * scale / MM for _, adv, _, _ in glyphs]
+    total = sum(advs) - tracking * size / MM
+    theta = math.radians(mid_deg) + (total / 2) / radius
+    for (name, adv, xo, yo), a in zip(glyphs, advs):
+        glyph_w = adv * scale / MM
+        t = theta - (glyph_w / 2) / radius
+        px, py = cx + radius * math.cos(t), cy + radius * math.sin(t)
+        c.saveState()
+        c.translate(px * MM, py * MM)
+        c.rotate(math.degrees(t) - 90)
+        path = c.beginPath()
+        face.glyphs[name].draw(PathPen(face.glyphs, path, scale, -glyph_w / 2 * MM, 0))
+        c.setFillColor(colour)
+        c.drawPath(path, stroke=0, fill=1, fillMode=FILL_NON_ZERO)
+        c.restoreState()
+        theta -= a / radius
+
+
+def text_in_arc(c, face, text, cx, cy, radius, mid_deg, size, colour, tracking):
+    """Text running anticlockwise along the inside of a circle (a smile at the bottom):
+    reads left to right, tops pointing to the centre, centred on mid_deg."""
+    scale = size / face.upm
+    glyphs = face.shape(text)
+    advs = [(adv + tracking * face.upm) * scale / MM for _, adv, _, _ in glyphs]
+    total = sum(advs) - tracking * size / MM
+    theta = math.radians(mid_deg) - (total / 2) / radius
+    for (name, adv, xo, yo), a in zip(glyphs, advs):
+        glyph_w = adv * scale / MM
+        t = theta + (glyph_w / 2) / radius
+        c.saveState()
+        c.translate((cx + radius * math.cos(t)) * MM, (cy + radius * math.sin(t)) * MM)
+        c.rotate(math.degrees(t) + 90)
+        path = c.beginPath()
+        face.glyphs[name].draw(PathPen(face.glyphs, path, scale, -glyph_w / 2 * MM, 0))
+        c.setFillColor(colour)
+        c.drawPath(path, stroke=0, fill=1, fillMode=FILL_NON_ZERO)
+        c.restoreState()
+        theta += a / radius
+
+
+def signature(c, pal, f, colour, on_dark=False):
+    """Left side: INTISAR, a hairline, "at" + Emarosh; then the number and TikTok at the foot."""
+    left = BLEED + SAFE
+    name_face = f['sturdy'] if on_dark else f['fine']
+    size = fit_size(name_face, NAME.upper(), 25.4, 0.30)
+    draw_text(c, name_face, NAME.upper(), left, 38.2, size, colour, 0.30)
+    rule(c, left + 0.2, left + 8.2, 34.4, colour, 0.28 if on_dark else 0.2)
+    at_w = text_width(f['italic'], 'at', 11.5)
+    if on_dark:                                            # the logo has black parts: give it a small lit sign
+        lh, pad, glow = 9.0, 0.8, 1.9
+        lx, ly = left + at_w + 5.4, 20.9
+        x0, y0, x1, y1 = lx - pad, ly - pad, lx + lh * EMAROSH_ASPECT + pad, ly + lh + pad
+        soft_glow(c, pal, x0, y0, x1, y1, glow, (pal['nightglow'], pal['nightmid'], pal['black']))
+        c.setFillColor(pal['white'])
+        c.rect(x0 * MM, y0 * MM, (x1 - x0) * MM, (y1 - y0) * MM, stroke=0, fill=1)
+    else:
+        lh = 10.0
+        lx, ly = left + at_w + 3.0, 21.6
+    emarosh_logo(c, lx, ly, lh)
+    draw_text(c, f['italic'], 'at', left + 0.2, 25.6, 11.5, colour)
+    draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 5.4, 11.2, colour, 0.02)
+    tiktok_mark(c, left, BLEED + SAFE, 3.3, colour)
+    draw_text(c, f['sans'] if on_dark else f['caps'], TIKTOK, left + 4.4, BLEED + SAFE + 0.5, 8.3, colour, 0.0)
+
+
+def tip_light(c, pal, x, y, glow=None):
+    """A crane's warning light: the one spot of her orange."""
+    if glow:
+        soft_glow(c, pal, x - 0.2, y - 0.2, x + 0.2, y + 0.2, 2.2, glow)
+    c.setFillColor(pal['orange'])
+    c.circle(x * MM, y * MM, 0.62 * MM, stroke=0, fill=1)
+
+
+def sample_day_back(c, pal, f, pw, ph, url, placeholder):
+    k = pal['k']
+    flood(c, pal['cotton'], pw, ph)
+    mast, jib, tip, tail = 82.2, 44.8, 25.4, 90.2
+    size, bx0, by0 = 24.4, 46.4, 9.4
+    cx = bx0 + size / 2
+    # in the distance, in grey: the frame the block is going onto
+    g = Sketch(c, pal['grey'], seed=5)
+    third = size / 3
+    for i in range(4):
+        g.line(bx0 + i * third, -1.0, bx0 + i * third, 6.4, 0.2, 0.4)
+    g.line(bx0, 6.4, bx0 + size, 6.4, 0.2, 0.5)
+    hook_y = by0 + size + 3.6
+    s = pro_crane(c, k, mast, jib, tip, tail, cx, hook_y)
+    hang_block(c, pal, f, s, bx0, by0, size, cx, hook_y, url, placeholder, line=True)
+    tip_light(c, pal, tip - 0.2, jib + 1.2)
+    # the label stands upright beside the code
+    mid = by0 + size / 2
+    upright_text(c, f['caps'], 'SCAN TO VIEW', bx0 - 5.4, mid, 7.5, k, 0.14)
+    upright_text(c, f['caps'], 'HOMES & PRICES', bx0 - 2.2, mid, 7.5, k, 0.14)
+    signature(c, pal, f, k)
+
+
+def sample_sunset_back(c, pal, f, pw, ph, url, placeholder):
+    k = pal['k']
+    flood(c, pal['cotton'], pw, ph)
+    mast, jib, tip, tail = 83.6, 44.8, 25.4, 90.8
+    size = 23.2
+    cx, cy = 59.0, 25.9
+    bx0, by0 = cx - size / 2, cy - size / 2
+    # the sun: the fade from the front, held inside a circle behind the code
+    r = 20.0
+    sun = c.beginPath()
+    sun.circle(cx * MM, cy * MM, r * MM)
+    fade_fill(c, pal, cy - r, cy + r, sun)
+    hook_y = by0 + size + 3.0
+    s = pro_crane(c, k, mast, jib, tip, tail, cx, hook_y)
+    hang_block(c, pal, f, s, bx0, by0, size, cx, hook_y, url, placeholder, line=True, quiet=2.0)
+    # the label smiles along the inside of the sun, just clear of the code's corners
+    text_in_arc(c, f['caps'], 'SCAN TO VIEW HOMES & PRICES', cx, cy, r - 1.6, 270, 7.5, k, 0.07)
+    signature(c, pal, f, k)
+
+
+def sample_night_back(c, pal, f, pw, ph, url, placeholder):
+    line = pal['nightline']
+    flood(c, pal['black'], pw, ph)
+    mast, jib, tip, tail = 82.6, 44.8, 25.4, 90.4
+    size, bx0, by0 = 24.4, 48.4, 9.6
+    cx = bx0 + size / 2
+    night = (pal['nightglow'], pal['nightmid'], pal['black'])
+    soft_glow(c, pal, bx0, by0, bx0 + size, by0 + size, 4.0, night)
+    tip_light(c, pal, tip - 0.2, jib + 1.2, night)
+    hook_y = by0 + size + 3.6
+    s = pro_crane(c, line, mast, jib, tip, tail, cx, hook_y, wmin=0.2)
+    hang_block(c, pal, f, s, bx0, by0, size, cx, hook_y, url, placeholder, line=False, quiet=1.9, wmin=0.2)
+    tip_light(c, pal, tip - 0.2, jib + 1.2)
+    mid = by0 + size / 2
+    upright_text(c, f['sans'], 'SCAN TO VIEW', bx0 - 8.6, mid, 7.6, line, 0.12)
+    upright_text(c, f['sans'], 'HOMES & PRICES', bx0 - 5.4, mid, 7.6, line, 0.12)
+    signature(c, pal, f, line, on_dark=True)
+
+
+
+# ---------------------------------------------------------------- The simple back Mikiyas asked for
+# "Intisar section in the middle, empty left side, a small crane with the QR code on the right,
+# nothing extra." One centred stack of lettering, two sizes only, generous space.
+
+
+def simple_back(c, pal, f, pw, ph, url, placeholder):
+    k = pal['k']
+    flood(c, pal['cotton'], pw, ph)
+
+    # ---- right: a small crane carrying the code. No other drawing.
+    size = 23.4
+    bx0, by0 = 61.6, 10.8
+    cx = bx0 + size / 2
+    mast, jib = 87.2, 45.2
+    hook_y = by0 + size + 3.4
+    s = pro_crane(c, k, mast, jib, tip=bx0 - 1.0, tail=pw + 2.0, cx=cx, hook_y=hook_y)
+    hang_block(c, pal, f, s, bx0, by0, size, cx, hook_y, url, placeholder, line=True, quiet=2.0)
+
+    # ---- middle: her block, centred on one axis. Name large; everything else one small size.
+    ax = 43.6
+    name_size = fit_size(f['fine'], NAME.upper(), 24.0, 0.30)
+    small, track = 7.6, 0.34
+    y = 39.6
+    draw_text(c, f['fine'], NAME.upper(), ax + 0.30 * name_size / MM / 2, y, name_size, k, 0.30, anchor='middle')
+    rule(c, ax - 4.0, ax + 4.0, y - 3.5, k, 0.2)
+    line = ROLE + ' AT'
+    draw_text(c, f['caps'], line, ax + track * small / MM / 2, y - 7.6, small, k, track, anchor='middle')
+    lh = 9.2
+    emarosh_logo(c, ax - lh * EMAROSH_ASPECT / 2, y - 19.0, lh)
+    info = 8.6
+    draw_text(c, f['caps'], PHONE, ax + 0.08 * info / MM / 2, y - 25.0, info, k, 0.08, anchor='middle')
+    hw = text_width(f['caps'], TIKTOK, info, 0.02)
+    row = 3.2 + 1.3 + hw
+    tiktok_mark(c, ax - row / 2, y - 29.9, 3.2, k)
+    draw_text(c, f['caps'], TIKTOK, ax - row / 2 + 3.2 + 1.3, y - 29.4, info, k, 0.02)
+
+
 # ---------------------------------------------------------------- build
 
 DESIGNS = {
@@ -1489,6 +1748,10 @@ DESIGNS = {
     'herolight': dict(letter='N1', title='Billboard is the hero', trim=(90.0, 50.0), front=fadesketch_front, back=hero_light_back, group='improved'),
     'heronight': dict(letter='N2', title='Night billboard', trim=(90.0, 50.0), front=fadesketch_front, back=hero_night_back, group='improved'),
     'craneonly': dict(letter='N3', title='Crane only', trim=(90.0, 50.0), front=fadesketch_front, back=crane_only_back, group='improved'),
+    'simple': dict(letter='SIMPLE', title='Simple back', trim=(90.0, 50.0), front=fadesketch_front, back=simple_back, group='simple'),
+    'sampleday': dict(letter='S1', title='Day', trim=(90.0, 50.0), front=fadesketch_front, back=sample_day_back, group='sampling'),
+    'samplesunset': dict(letter='S2', title='Sunset', trim=(90.0, 50.0), front=fadesketch_front, back=sample_sunset_back, group='sampling'),
+    'samplenight': dict(letter='S3', title='Night', trim=(90.0, 50.0), front=fadesketch_front, back=sample_night_back, group='sampling'),
 }
 
 
@@ -1583,6 +1846,10 @@ def sheet(out, group=None, name='intisar-card-options.png'):
         'herolight': 'One big LED billboard carries the code and the names',
         'heronight': 'Same, at night: the screen really glows',
         'craneonly': 'One crane, one big code, a calm signature',
+        'simple': 'Her block in the middle, small crane and code on the right',
+        'sampleday': 'Clean daylight version, label upright beside the code',
+        'samplesunset': 'The front fade becomes a sun behind the code',
+        'samplenight': 'Black card, the code glows like an LED panel',
         'cranebillboard': 'Your idea: "INTISAR at Emarosh" on the roof, right side',
     }
     rows = []
@@ -1627,7 +1894,7 @@ if __name__ == '__main__':
     ap.add_argument('--out', default=str(HERE / 'out'))
     ap.add_argument('--sheet', action='store_true', help='Also make the comparison picture (needs all proofs).')
     ap.add_argument('--minimal', action='store_true', help='Build the minimal set (E to H) and its comparison picture.')
-    ap.add_argument('--group', choices=['minimal', 'fade', 'crane', 'emarosh', 'lettering', 'improved'], help='Build one set of options and its comparison picture.')
+    ap.add_argument('--group', choices=['minimal', 'fade', 'crane', 'emarosh', 'lettering', 'improved', 'sampling'], help='Build one set of options and its comparison picture.')
     args = ap.parse_args()
 
     out = Path(args.out)
