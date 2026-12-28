@@ -833,6 +833,82 @@ def window_back(c, pal, f, pw, ph, url, placeholder):
     centred_back(c, pal, f, pw, ph, url, placeholder)
 
 
+
+# ---------------------------------------------------------------- Option J, new backs: the crane lifts the code
+# Mikiyas liked J's front but found its back bare. Here the back carries on the drawing:
+# a tower crane is lifting the QR code into place as the next floor of a building.
+
+
+def crane_back(c, pal, f, pw, ph, url, placeholder, fade=False):
+    k = pal['k']
+    if fade:
+        fade_fill(c, pal, 0, ph, page_rect(c, pw, ph))
+    else:
+        flood(c, pal['cotton'], pw, ph)
+
+    s = Sketch(c, k, seed=17)
+    ground = -1.0
+    bx0, bx1, by0, by1 = 62.0, 82.0, 13.0, 33.0          # the block being lifted (the code)
+    cx = (bx0 + bx1) / 2
+
+    # The building it is being lowered onto: open frame, two floors up.
+    third = (bx1 - bx0) / 3
+    for i in range(4):
+        s.line(bx0 + i * third, ground, bx0 + i * third, 9.5, 0.22, 0.45)
+    s.line(bx0, 9.5, bx1, 9.5, 0.24, 0.5)
+    s.line(bx0, 4.4, bx1, 4.4, 0.2, 0.4)
+    s.line(bx0, 4.4, bx0 + third, 9.5, 0.12)
+    s.line(bx0 + third, 4.4, bx0, 9.5, 0.12)
+
+    # A finished neighbour, running off the right edge.
+    nx0, top = 85.0, 25.0
+    s.box(nx0, ground, pw + 2, top, 0.22, 0.45, bottom=False)
+    s.windows(nx0 + 0.8, 4.0, pw + 0.6, top - 1.2, 3, 7, lit=0.2)
+    s.box(nx0 + 1.4, top, nx0 + 4.2, top + 1.5, 0.18, 0.25, bottom=False)
+
+    # The crane: mast on the left, jib over the block, cable and slings down to it.
+    mast, jib = 55.5, 45.4
+    s.line(mast - 0.55, ground, mast - 0.55, jib, 0.18)
+    s.line(mast + 0.55, ground, mast + 0.55, jib, 0.18)
+    y, flip = 2.0, False
+    while y < jib - 1.4:
+        a, b = (mast - 0.55, mast + 0.55) if flip else (mast + 0.55, mast - 0.55)
+        s.line(a, y, b, y + 1.5, 0.12)
+        y, flip = y + 1.5, not flip
+    s.line(mast - 6.4, jib, bx1 + 3.4, jib, 0.26, 0.25)                 # jib
+    s.line(mast, jib, mast, jib + 3.0, 0.2)
+    s.line(mast, jib + 3.0, bx1 + 3.4, jib, 0.12)
+    s.line(mast, jib + 3.0, mast - 6.4, jib, 0.12)
+    s.fill(mast - 6.8, jib - 1.9, mast - 4.6, jib)                      # counterweight
+    s.box(cx - 0.9, jib - 1.0, cx + 0.9, jib, 0.16, 0)                  # trolley
+    s.line(cx, jib - 1.0, cx, by1 + 4.6, 0.14)                          # cable
+    s.box(cx - 0.6, by1 + 3.5, cx + 0.6, by1 + 4.6, 0.16, 0)            # hook block
+    s.line(cx, by1 + 3.5, bx0 + 0.8, by1 + 0.15, 0.14)                  # slings
+    s.line(cx, by1 + 3.5, bx1 - 0.8, by1 + 0.15, 0.14)
+
+    # The block itself: a white panel with the code, drawn like the rest.
+    c.setFillColor(pal['white'])
+    c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
+    s.box(bx0, by0, bx1, by1, 0.24, 0.5)
+    quiet = 2.3
+    qr_plain(c, pal, f, bx0 + quiet, by0 + quiet, (bx1 - bx0) - 2 * quiet, url, placeholder, 'k')
+
+    # Lettering, left side, black only.
+    left = BLEED + SAFE
+    draw_text(c, f['caps'], 'SCAN FOR PROJECTS', left, ph - BLEED - SAFE - 2.7, 7.5, k, 0.2)
+    draw_text(c, f['caps'], 'AND PRICES', left, ph - BLEED - SAFE - 6.3, 7.5, k, 0.2)
+    draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 5.4, 12.6, k, 0.02)
+    draw_text(c, f['caps'], 'TIKTOK  ' + TIKTOK.upper(), left, BLEED + SAFE + 0.3, 7.5, k, 0.07)
+
+
+def crane_cotton_back(c, pal, f, pw, ph, url, placeholder):
+    crane_back(c, pal, f, pw, ph, url, placeholder, fade=False)
+
+
+def crane_fade_back(c, pal, f, pw, ph, url, placeholder):
+    crane_back(c, pal, f, pw, ph, url, placeholder, fade=True)
+
+
 # ---------------------------------------------------------------- build
 
 DESIGNS = {
@@ -847,6 +923,8 @@ DESIGNS = {
     'fadelux': dict(letter='I', title='Fade, centred', trim=(90.0, 50.0), front=fadelux_front, back=fadelux_back, group='fade'),
     'fadesketch': dict(letter='J', title='Fade and sketch', trim=(90.0, 50.0), front=fadesketch_front, back=fadesketch_back, group='fade'),
     'window': dict(letter='K', title='Fade window', trim=(90.0, 50.0), front=window_front, back=window_back, group='fade'),
+    'cranecotton': dict(letter='J1', title='Crane lifts the code', trim=(90.0, 50.0), front=fadesketch_front, back=crane_cotton_back, group='crane'),
+    'cranefade': dict(letter='J2', title='Crane lifts the code', trim=(90.0, 50.0), front=fadesketch_front, back=crane_fade_back, group='crane'),
 }
 
 
@@ -931,6 +1009,8 @@ def sheet(out, group=None, name='intisar-card-options.png'):
         'fadelux': 'Your fade, her name, a city in one line',
         'fadesketch': 'Your fade with the hand-drawn buildings',
         'window': 'The fade and city inside one arched window',
+        'cranecotton': 'Same front. Back on warm white',
+        'cranefade': 'Same front. Back carries the fade too',
     }
     rows = []
     for key, d in DESIGNS.items():
@@ -974,7 +1054,7 @@ if __name__ == '__main__':
     ap.add_argument('--out', default=str(HERE / 'out'))
     ap.add_argument('--sheet', action='store_true', help='Also make the comparison picture (needs all proofs).')
     ap.add_argument('--minimal', action='store_true', help='Build the minimal set (E to H) and its comparison picture.')
-    ap.add_argument('--group', choices=['minimal', 'fade'], help='Build one set of options and its comparison picture.')
+    ap.add_argument('--group', choices=['minimal', 'fade', 'crane'], help='Build one set of options and its comparison picture.')
     args = ap.parse_args()
 
     out = Path(args.out)
