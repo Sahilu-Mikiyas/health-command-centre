@@ -76,6 +76,8 @@ PALETTES = {
         'glow': CMYKColor(0, 0.36, 0.52, 0),
         'glowmid': CMYKColor(0, 0.12, 0.19, 0),
         'screenedge': CMYKColor(0, 0.07, 0.10, 0),
+        'nightglow': CMYKColor(0, 0.50, 0.80, 0),
+        'nightmid': CMYKColor(0.30, 0.62, 0.85, 0.52),
     },
     # Screen twins. The orange and its fade are sampled from her profile picture.
     'rgb': {
@@ -85,6 +87,7 @@ PALETTES = {
         'fade1': rgb('#FEF3EF'), 'fade2': rgb('#FFBE9E'), 'fade3': rgb('#F78748'),
         'k': rgb('#141414'), 'black': rgb('#111111'), 'cotton': rgb('#FBF9F4'),
         'glow': rgb('#FBB587'), 'glowmid': rgb('#FCE2CF'), 'screenedge': rgb('#FDEEE3'),
+        'nightglow': rgb('#F7964A'), 'nightmid': rgb('#5E3A1E'),
     },
 }
 
@@ -1181,9 +1184,9 @@ def crane_poster_back(c, pal, f, pw, ph, url, placeholder):
 # Lettering stays as sparse as on J1; TikTok is a small mark instead of the word.
 
 
-def soft_glow(c, pal, x0, y0, x1, y1, r):
+def soft_glow(c, pal, x0, y0, x1, y1, r, cols=None):
     """Warm light spilling out of a rectangle and fading into the paper (a fade, asked for here)."""
-    cols = (pal['glow'], pal['glowmid'], pal['cotton'])
+    cols = cols or (pal['glow'], pal['glowmid'], pal['cotton'])
     stops = (0, 0.42, 1)
     edges = [
         (x0, y1, x1, y1 + r, (0, y1), (0, y1 + r)),          # above
@@ -1320,6 +1323,147 @@ def chosen_back(c, pal, f, pw, ph, url, placeholder):
             rule(c, left, right, topy - 10.2, k, 0.2)
 
 
+
+# ---------------------------------------------------------------- Improved backs (after a critique)
+# The chosen back asks the eye to look at five things at once. These keep the same jobs
+# (scan the code, "Intisar at Emarosh", phone, TikTok, a building drawing) but each has ONE hero.
+
+
+def screen_glow(c, pal, x0, y0, x1, y1, glow, night):
+    cols = (pal['nightglow'], pal['nightmid'], pal['black']) if night else None
+    soft_glow(c, pal, x0, y0, x1, y1, glow, cols)
+
+
+def lit_screen(c, pal, x0, y0, x1, y1, night):
+    k = pal['k']
+    c.setFillColor(pal['white'])
+    c.rect(x0 * MM, y0 * MM, (x1 - x0) * MM, (y1 - y0) * MM, stroke=0, fill=1)
+    e = 2.2
+    for rx0, ry0, rx1, ry1, a, b in [(x0, y1 - e, x1, y1, (0, y1), (0, y1 - e)), (x0, y0, x1, y0 + e, (0, y0), (0, y0 + e))]:
+        c.saveState()
+        clip = c.beginPath()
+        clip.rect(rx0 * MM, ry0 * MM, (rx1 - rx0) * MM, (ry1 - ry0) * MM)
+        c.clipPath(clip, stroke=0, fill=0)
+        c.linearGradient(a[0] * MM, a[1] * MM, b[0] * MM, b[1] * MM, (pal['screenedge'], pal['white']), extend=True)
+        c.restoreState()
+    if not night:
+        c.setStrokeColor(k)
+        c.setLineWidth(0.55 * MM)
+        c.setLineJoin(1)
+        c.roundRect(x0 * MM, y0 * MM, (x1 - x0) * MM, (y1 - y0) * MM, 0.6 * MM, stroke=1, fill=0)
+
+
+def billboard_hero(c, pal, f, pw, ph, url, placeholder, night=False):
+    """One big LED billboard is the whole idea: it shows the code and says INTISAR at Emarosh.
+    One quiet line of contact details underneath. Nothing else."""
+    k = pal['k']
+    fg = pal['cotton'] if night else k
+    flood(c, pal['black'] if night else pal['cotton'], pw, ph)
+    sx0, sx1, sy0, sy1 = 12.0, 84.0, 16.4, 45.0
+
+    # light first, so the legs and the roof line stay visible on top of it
+    screen_glow(c, pal, sx0, sy0, sx1, sy1, 4.6, night)
+
+    # legs and the roof line it stands on
+    c.setStrokeColor(fg)
+    c.setLineCap(1)
+    ground = 12.6
+    for px in (sx0 + 10.0, sx1 - 10.0):
+        c.setLineWidth(0.3 * MM)
+        c.line(px * MM, ground * MM, px * MM, sy0 * MM)
+    c.setLineWidth(0.2 * MM)
+    c.line((sx0 + 10.0) * MM, ground * MM, (sx0 + 16.0) * MM, sy0 * MM)
+    c.line((sx1 - 10.0) * MM, ground * MM, (sx1 - 16.0) * MM, sy0 * MM)
+    c.setLineWidth(0.3 * MM)
+    c.line(-1 * MM, ground * MM, (pw + 1) * MM, ground * MM)
+
+    lit_screen(c, pal, sx0, sy0, sx1, sy1, night)
+
+    # on the screen, left: the code
+    size = 22.6
+    qx, qy = sx0 + 3.6, (sy0 + sy1) / 2 - size / 2
+    qr_plain(c, pal, f, qx, qy, size, url, placeholder, 'k')
+
+    # on the screen, right: what to do, then whose screen this is
+    tx = qx + size + 5.0
+    room = (sx1 - 3.4) - tx
+    draw_text(c, f['caps'], 'SCAN TO VIEW', tx, sy1 - 5.6, 7.6, k, 0.2)
+    size_h = min(13.4, fit_size(f['sturdy'], 'Homes & prices', room, 0.0))
+    draw_text(c, f['sturdy'], 'Homes & prices', tx, sy1 - 11.6, size_h, k, 0.0)
+    rule(c, tx, sx1 - 3.4, sy1 - 14.6, k, 0.2)
+    lh = 9.6
+    name_size = 9.4
+    base = sy0 + 2.2 + lh / 2 - cap_mm(f['sturdy'], name_size) / 2
+    w = draw_text(c, f['sturdy'], NAME.upper(), tx, base, name_size, k, 0.2)
+    w2 = draw_text(c, f['italic'], 'at', tx + w + 2.0, base, 10.6, k)
+    emarosh_logo(c, tx + w + 2.0 + w2 + 2.2, sy0 + 2.2, lh)
+
+    # one line of contact details under the roof line
+    base = BLEED + SAFE + 0.4
+    small = f['sans'] if night else f['caps']
+    draw_text(c, f['sturdy'], PHONE, sx0, base, 10.6, fg, 0.02)
+    hw = text_width(small, TIKTOK, 8.6)
+    draw_text(c, small, TIKTOK, sx1 - hw, base, 8.6, fg)
+    tiktok_mark(c, sx1 - hw - 4.4, base - 0.5, 3.3, fg)
+
+
+def hero_light_back(c, pal, f, pw, ph, url, placeholder):
+    billboard_hero(c, pal, f, pw, ph, url, placeholder, night=False)
+
+
+def hero_night_back(c, pal, f, pw, ph, url, placeholder):
+    billboard_hero(c, pal, f, pw, ph, url, placeholder, night=True)
+
+
+def crane_only_back(c, pal, f, pw, ph, url, placeholder):
+    """The crane idea, stripped down: one crane, one big code. No second building, no billboard.
+    "INTISAR at Emarosh" becomes a calm signature on the left; contact details sit under it."""
+    k = pal['k']
+    flood(c, pal['cotton'], pw, ph)
+    s = Sketch(c, k, seed=17)
+    ground = -1.0
+    bx0, bx1, by0, by1 = 45.6, 69.6, 15.4, 39.4           # 24 mm block: the code is the hero
+    cx = (bx0 + bx1) / 2
+    mast, jib = 82.6, 45.6
+    s.line(mast - 0.6, ground, mast - 0.6, jib, 0.2)
+    s.line(mast + 0.6, ground, mast + 0.6, jib, 0.2)
+    y, flip = 2.0, False
+    while y < jib - 1.5:
+        a, b = (mast - 0.6, mast + 0.6) if flip else (mast + 0.6, mast - 0.6)
+        s.line(a, y, b, y + 1.6, 0.12)
+        y, flip = y + 1.6, not flip
+    tip, tail = 30.0, mast + 5.6
+    s.line(tip, jib, tail, jib, 0.28, 0.25)
+    s.line(mast, jib, mast, jib + 3.0, 0.2)
+    s.line(mast, jib + 3.0, tip, jib, 0.12)
+    s.line(mast, jib + 3.0, tail, jib, 0.12)
+    s.fill(tail - 2.0, jib - 1.9, tail + 0.3, jib)
+    s.box(cx - 0.9, jib - 1.0, cx + 0.9, jib, 0.16, 0)
+    s.line(cx, jib - 1.0, cx, by1 + 3.6, 0.14)
+    s.box(cx - 0.6, by1 + 2.5, cx + 0.6, by1 + 3.6, 0.16, 0)
+    s.line(cx, by1 + 2.5, bx0 + 0.8, by1 + 0.15, 0.14)
+    s.line(cx, by1 + 2.5, bx1 - 0.8, by1 + 0.15, 0.14)
+    c.setFillColor(pal['white'])
+    c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
+    s.box(bx0, by0, bx1, by1, 0.24, 0.5)
+    quiet = 2.1
+    qr_plain(c, pal, f, bx0 + quiet, by0 + quiet, (bx1 - bx0) - 2 * quiet, url, placeholder, 'k')
+    csize, ctrack = 7.5, 0.16
+    for n, cap in enumerate(('SCAN TO VIEW', 'HOMES & PRICES')):
+        draw_text(c, f['caps'], cap, cx + ctrack * csize / MM / 2, by0 - 3.9 - n * 3.4, csize, k, ctrack, anchor='middle')
+
+    # left: the signature, then contact details
+    left = BLEED + SAFE
+    size = fit_size(f['fine'], NAME.upper(), 26.0, 0.30)
+    draw_text(c, f['fine'], NAME.upper(), left, 36.6, size, k, 0.30)
+    rule(c, left + 0.2, left + 8.2, 33.0, k, 0.2)
+    w = draw_text(c, f['italic'], 'at', left + 0.2, 25.2, 11.5, k)
+    emarosh_logo(c, left + w + 2.6, 21.6, 9.8)
+    draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 5.4, 11.0, k, 0.02)
+    tiktok_mark(c, left, BLEED + SAFE, 3.3, k)
+    draw_text(c, f['caps'], TIKTOK, left + 4.4, BLEED + SAFE + 0.5, 8.2, k, 0.0)
+
+
 # ---------------------------------------------------------------- build
 
 DESIGNS = {
@@ -1342,6 +1486,9 @@ DESIGNS = {
     'cranewords': dict(letter='J1d', title='Words as a building', trim=(90.0, 50.0), front=fadesketch_front, back=crane_words_back, group='lettering'),
     'craneposter': dict(letter='J1e', title='One big word', trim=(90.0, 50.0), front=fadesketch_front, back=crane_poster_back, group='lettering'),
     'chosen': dict(letter='CHOSEN', title='Chosen card', trim=(90.0, 50.0), front=fadesketch_front, back=chosen_back, group='chosen'),
+    'herolight': dict(letter='N1', title='Billboard is the hero', trim=(90.0, 50.0), front=fadesketch_front, back=hero_light_back, group='improved'),
+    'heronight': dict(letter='N2', title='Night billboard', trim=(90.0, 50.0), front=fadesketch_front, back=hero_night_back, group='improved'),
+    'craneonly': dict(letter='N3', title='Crane only', trim=(90.0, 50.0), front=fadesketch_front, back=crane_only_back, group='improved'),
 }
 
 
@@ -1433,6 +1580,9 @@ def sheet(out, group=None, name='intisar-card-options.png'):
         'cranewords': 'Each line is a storey. Emarosh sign on the roof',
         'craneposter': 'A large italic word leads; an arrow points to the code',
         'chosen': 'Your front, your back, plus the billboard',
+        'herolight': 'One big LED billboard carries the code and the names',
+        'heronight': 'Same, at night: the screen really glows',
+        'craneonly': 'One crane, one big code, a calm signature',
         'cranebillboard': 'Your idea: "INTISAR at Emarosh" on the roof, right side',
     }
     rows = []
@@ -1477,7 +1627,7 @@ if __name__ == '__main__':
     ap.add_argument('--out', default=str(HERE / 'out'))
     ap.add_argument('--sheet', action='store_true', help='Also make the comparison picture (needs all proofs).')
     ap.add_argument('--minimal', action='store_true', help='Build the minimal set (E to H) and its comparison picture.')
-    ap.add_argument('--group', choices=['minimal', 'fade', 'crane', 'emarosh', 'lettering'], help='Build one set of options and its comparison picture.')
+    ap.add_argument('--group', choices=['minimal', 'fade', 'crane', 'emarosh', 'lettering', 'improved'], help='Build one set of options and its comparison picture.')
     args = ap.parse_args()
 
     out = Path(args.out)
