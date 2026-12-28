@@ -1169,6 +1169,84 @@ def crane_poster_back(c, pal, f, pw, ph, url, placeholder):
     emarosh_logo(c, 41.4, BLEED + SAFE - 0.2, 9.6)
 
 
+
+# ---------------------------------------------------------------- The chosen card: J front + J1 back + billboard
+# Mikiyas picked the fade-and-sketch front and the first crane back (warm white).
+# The ONLY addition: a billboard on the right-hand building reading "INTISAR at" + the Emarosh logo.
+# Lettering stays as sparse as on J1; TikTok is a small mark instead of the word.
+
+
+def chosen_back(c, pal, f, pw, ph, url, placeholder):
+    k = pal['k']
+    flood(c, pal['cotton'], pw, ph)
+    s = Sketch(c, k, seed=17)
+    ground = -1.0
+
+    # The code being lifted, and the open frame it is lowered onto.
+    bx0, bx1, by0, by1 = 45.0, 69.0, 10.6, 34.6
+    cx = (bx0 + bx1) / 2
+    third = (bx1 - bx0) / 3
+    for i in range(4):
+        s.line(bx0 + i * third, ground, bx0 + i * third, 8.0, 0.22, 0.45)
+    s.line(bx0, 8.0, bx1, 8.0, 0.24, 0.5)
+    s.line(bx0, 3.6, bx1, 3.6, 0.2, 0.4)
+    s.line(bx0, 3.6, bx0 + third, 8.0, 0.12)
+    s.line(bx0 + third, 3.6, bx0, 8.0, 0.12)
+
+    # The building on the right, running off the edge as before.
+    nx0, top = 72.6, 18.4
+    s.box(nx0, ground, pw + 2, top, 0.22, 0.45, bottom=False)
+    s.windows(nx0 + 1.0, 4.0, pw + 1.6, top - 1.0, 5, 5, lit=0.2)
+
+    # Its rooftop billboard: INTISAR at [Emarosh].
+    gx0, gx1, gy0, gy1 = 72.2, 88.4, 20.6, 37.6
+    for px in (gx0 + 3.2, gx1 - 3.2):
+        s.line(px, top, px, gy0, 0.2)
+    c.setFillColor(pal['white'])
+    c.rect(gx0 * MM, gy0 * MM, (gx1 - gx0) * MM, (gy1 - gy0) * MM, stroke=0, fill=1)
+    s.box(gx0, gy0, gx1, gy1, 0.24, 0.45)
+    mid = (gx0 + gx1) / 2
+    name_size = min(8.6, fit_size(f['sturdy'], NAME.upper(), (gx1 - gx0) - 2.6, 0.2))
+    draw_text(c, f['sturdy'], NAME.upper(), mid + 0.2 * name_size / MM / 2, gy1 - 3.6, name_size, k, 0.2, anchor='middle')
+    draw_text(c, f['italic'], 'at', mid, gy1 - 6.5, 8.6, k, anchor='middle')
+    lh = 9.4
+    emarosh_logo(c, mid - lh * EMAROSH_ASPECT / 2, gy0 + 0.7, lh)
+
+    # The crane.
+    mast, jib = 39.6, 46.0
+    s.line(mast - 0.55, ground, mast - 0.55, jib, 0.18)
+    s.line(mast + 0.55, ground, mast + 0.55, jib, 0.18)
+    y, flip = 2.0, False
+    while y < jib - 1.4:
+        a, b = (mast - 0.55, mast + 0.55) if flip else (mast + 0.55, mast - 0.55)
+        s.line(a, y, b, y + 1.5, 0.12)
+        y, flip = y + 1.5, not flip
+    s.line(mast - 6.4, jib, bx1 + 3.4, jib, 0.26, 0.25)
+    s.line(mast, jib, mast, jib + 3.0, 0.2)
+    s.line(mast, jib + 3.0, bx1 + 3.4, jib, 0.12)
+    s.line(mast, jib + 3.0, mast - 6.4, jib, 0.12)
+    s.fill(mast - 6.8, jib - 1.9, mast - 4.6, jib)
+    s.box(cx - 0.9, jib - 1.0, cx + 0.9, jib, 0.16, 0)
+    s.line(cx, jib - 1.0, cx, by1 + 4.6, 0.14)
+    s.box(cx - 0.6, by1 + 3.5, cx + 0.6, by1 + 4.6, 0.16, 0)
+    s.line(cx, by1 + 3.5, bx0 + 0.8, by1 + 0.15, 0.14)
+    s.line(cx, by1 + 3.5, bx1 - 0.8, by1 + 0.15, 0.14)
+    c.setFillColor(pal['white'])
+    c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
+    s.box(bx0, by0, bx1, by1, 0.24, 0.5)
+    quiet = 2.6
+    qr_plain(c, pal, f, bx0 + quiet, by0 + quiet, (bx1 - bx0) - 2 * quiet, url, placeholder, 'k')
+
+    # Lettering: as sparse as before. Two small lines at the top, number and TikTok at the foot.
+    left = BLEED + SAFE
+    draw_text(c, f['caps'], 'SCAN TO VIEW', left, 40.4, 7.5, k, 0.14)
+    draw_text(c, f['caps'], 'HOMES & PRICES', left, 36.8, 7.5, k, 0.14)
+    size = min(12.6, fit_size(f['sturdy'], PHONE, 27.6, 0.02))
+    draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 5.4, size, k, 0.02)
+    tiktok_mark(c, left, BLEED + SAFE, 3.4, k)
+    draw_text(c, f['caps'], TIKTOK, left + 4.5, BLEED + SAFE + 0.5, 8.2, k, 0.0)
+
+
 # ---------------------------------------------------------------- build
 
 DESIGNS = {
@@ -1190,6 +1268,7 @@ DESIGNS = {
     'cranebillboard': dict(letter='J1c', title='Rooftop billboard', trim=(90.0, 50.0), front=fadesketch_front, back=crane_billboard_back, group='lettering'),
     'cranewords': dict(letter='J1d', title='Words as a building', trim=(90.0, 50.0), front=fadesketch_front, back=crane_words_back, group='lettering'),
     'craneposter': dict(letter='J1e', title='One big word', trim=(90.0, 50.0), front=fadesketch_front, back=crane_poster_back, group='lettering'),
+    'chosen': dict(letter='CHOSEN', title='Chosen card', trim=(90.0, 50.0), front=fadesketch_front, back=chosen_back, group='chosen'),
 }
 
 
@@ -1280,6 +1359,7 @@ def sheet(out, group=None, name='intisar-card-options.png'):
         'cranesign': 'The Emarosh logo on a builder board in the drawing',
         'cranewords': 'Each line is a storey. Emarosh sign on the roof',
         'craneposter': 'A large italic word leads; an arrow points to the code',
+        'chosen': 'Your front, your back, plus the billboard',
         'cranebillboard': 'Your idea: "INTISAR at Emarosh" on the roof, right side',
     }
     rows = []
