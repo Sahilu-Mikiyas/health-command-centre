@@ -848,26 +848,26 @@ def crane_back(c, pal, f, pw, ph, url, placeholder, fade=False):
 
     s = Sketch(c, k, seed=17)
     ground = -1.0
-    bx0, bx1, by0, by1 = 62.0, 82.0, 13.0, 33.0          # the block being lifted (the code)
+    bx0, bx1, by0, by1 = 59.6, 83.6, 10.6, 34.6          # the block being lifted (the code), 24 mm
     cx = (bx0 + bx1) / 2
 
     # The building it is being lowered onto: open frame, two floors up.
     third = (bx1 - bx0) / 3
     for i in range(4):
-        s.line(bx0 + i * third, ground, bx0 + i * third, 9.5, 0.22, 0.45)
-    s.line(bx0, 9.5, bx1, 9.5, 0.24, 0.5)
-    s.line(bx0, 4.4, bx1, 4.4, 0.2, 0.4)
-    s.line(bx0, 4.4, bx0 + third, 9.5, 0.12)
-    s.line(bx0 + third, 4.4, bx0, 9.5, 0.12)
+        s.line(bx0 + i * third, ground, bx0 + i * third, 8.0, 0.22, 0.45)
+    s.line(bx0, 8.0, bx1, 8.0, 0.24, 0.5)
+    s.line(bx0, 3.6, bx1, 3.6, 0.2, 0.4)
+    s.line(bx0, 3.6, bx0 + third, 8.0, 0.12)
+    s.line(bx0 + third, 3.6, bx0, 8.0, 0.12)
 
     # A finished neighbour, running off the right edge.
-    nx0, top = 85.0, 25.0
+    nx0, top = 86.4, 25.0
     s.box(nx0, ground, pw + 2, top, 0.22, 0.45, bottom=False)
-    s.windows(nx0 + 0.8, 4.0, pw + 0.6, top - 1.2, 3, 7, lit=0.2)
+    s.windows(nx0 + 0.8, 4.0, pw + 1.4, top - 1.2, 3, 7, lit=0.2)
     s.box(nx0 + 1.4, top, nx0 + 4.2, top + 1.5, 0.18, 0.25, bottom=False)
 
     # The crane: mast on the left, jib over the block, cable and slings down to it.
-    mast, jib = 55.5, 45.4
+    mast, jib = 54.0, 46.0
     s.line(mast - 0.55, ground, mast - 0.55, jib, 0.18)
     s.line(mast + 0.55, ground, mast + 0.55, jib, 0.18)
     y, flip = 2.0, False
@@ -890,7 +890,7 @@ def crane_back(c, pal, f, pw, ph, url, placeholder, fade=False):
     c.setFillColor(pal['white'])
     c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
     s.box(bx0, by0, bx1, by1, 0.24, 0.5)
-    quiet = 2.3
+    quiet = 2.6
     qr_plain(c, pal, f, bx0 + quiet, by0 + quiet, (bx1 - bx0) - 2 * quiet, url, placeholder, 'k')
 
     # Lettering, left side, black only.
