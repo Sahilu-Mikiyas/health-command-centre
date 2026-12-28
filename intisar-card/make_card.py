@@ -642,7 +642,7 @@ def details_block(c, f, pw, ph, colour, on_dark=False):
     left = BLEED + SAFE
     small, size = (f['sans'], 8.0) if on_dark else (f['caps'], 7.5)
     draw_text(c, small, 'SCAN FOR PROJECTS AND PRICES', left, ph - BLEED - SAFE - 2.7, size, colour, 0.2 if not on_dark else 0.16)
-    draw_text(c, f['sturdy'] if on_dark else f['fine'], PHONE, left, BLEED + SAFE + 5.4, 13.0, colour, 0.02)
+    draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 5.4, 12.6, colour, 0.02)
     draw_text(c, small, 'TIKTOK  ' + TIKTOK.upper(), left, BLEED + SAFE + 0.3, size, colour, 0.14 if not on_dark else 0.1)
 
 
@@ -673,19 +673,20 @@ def noir_back(c, pal, f, pw, ph, url, placeholder):
     qr_plain(c, pal, f, x + quiet, y + quiet, panel - 2 * quiet, url, placeholder, 'k')
 
 
-def one_line_city(c, colour, pw, base, seed=5, w=0.22):
-    """A city in a single unbroken line: up, across, down, along. No windows, no shading."""
+def one_line_city(c, colour, pw, base, seed=5, w=0.22, k=1.0):
+    """A city in a single unbroken line: up, across, down, along. No windows, no shading.
+    k makes the buildings smaller (for the arched window)."""
     rnd = random.Random(seed)
     pts = [(-1.5, base)]
     x = -1.5
     while x < pw + 1.5:
-        gap = rnd.uniform(0.9, 2.2)
-        width = rnd.uniform(3.0, 6.2)
-        h = rnd.uniform(3.2, 11.5)
+        gap = rnd.uniform(0.9, 2.2) * k
+        width = rnd.uniform(3.0, 6.2) * k
+        h = rnd.uniform(3.2, 11.5) * k
         x += gap
         pts += [(x, base), (x, base + h)]
-        if rnd.random() < 0.4 and width > 4:            # a stepped top
-            step = rnd.uniform(1.0, 2.0)
+        if rnd.random() < 0.4 and width > 4 * k:        # a stepped top
+            step = rnd.uniform(1.0, 2.0) * k
             inset = width * rnd.uniform(0.22, 0.34)
             pts += [(x + inset, base + h), (x + inset, base + h + step),
                     (x + width - inset, base + h + step), (x + width - inset, base + h)]
@@ -728,6 +729,110 @@ def field_back(c, pal, f, pw, ph, url, placeholder):
     cotton_back(c, pal, f, pw, ph, url, placeholder)
 
 
+
+# ---------------------------------------------------------------- Luxury take on the first idea (I to K)
+# Mikiyas's original idea (the warm orange fade from her profile picture, building drawings,
+# her name, her phone, a QR code) set with the restraint of the minimal set:
+# one lettering colour (black), spaced capitals, plenty of empty space.
+
+
+def fade_fill(c, pal, y0, y1, clip):
+    """Her white-to-orange fade between y1 (top, white) and y0 (bottom, orange), inside a clip path."""
+    c.saveState()
+    c.clipPath(clip, stroke=0, fill=0)
+    c.linearGradient(0, y1 * MM, 0, y0 * MM,
+                     [pal['white'], pal['white'], pal['fade1'], pal['fade2'], pal['fade3'], pal['orange'], pal['orange']],
+                     [0, 0.12, 0.2, 0.4, 0.58, 0.76, 1])
+    c.restoreState()
+
+
+def page_rect(c, pw, ph):
+    p = c.beginPath()
+    p.rect(0, 0, pw * MM, ph * MM)
+    return p
+
+
+def name_block(c, f, x, y, colour, name_w, align='middle'):
+    """INTISAR in spaced capitals with a short hairline and REALTOR beneath. y = name baseline."""
+    track = 0.30
+    size = fit_size(f['fine'], NAME.upper(), name_w, track)
+    rsize, rtrack = 7.6, 0.38
+    if align == 'middle':
+        draw_text(c, f['fine'], NAME.upper(), x + track * size / MM / 2, y, size, colour, track, anchor='middle')
+        rule(c, x - 4.0, x + 4.0, y - 3.8, colour, 0.2)
+        draw_text(c, f['caps'], ROLE, x + rtrack * rsize / MM / 2, y - 8.0, rsize, colour, rtrack, anchor='middle')
+    else:
+        draw_text(c, f['fine'], NAME.upper(), x, y, size, colour, track)
+        rule(c, x + 0.2, x + 8.2, y - 3.8, colour, 0.2)
+        draw_text(c, f['caps'], ROLE, x + 0.2, y - 8.0, rsize, colour, rtrack)
+    return size
+
+
+def centred_back(c, pal, f, pw, ph, url, placeholder):
+    """Back with the code in the middle and one quiet line beneath it."""
+    k = pal['k']
+    flood(c, pal['cotton'], pw, ph)
+    size = 20.0
+    qr_plain(c, pal, f, (pw - size) / 2, ph / 2 - size / 2 + 3.6, size, url, placeholder, 'k')
+    label, lsize, ltrack = 'SCAN FOR PROJECTS AND PRICES', 7.5, 0.2
+    draw_text(c, f['caps'], label, pw / 2 + ltrack * lsize / MM / 2, ph / 2 - size / 2 - 1.6, lsize, k, ltrack, anchor='middle')
+    handle, hsize, htrack = 'TIKTOK  ' + TIKTOK.upper(), 7.5, 0.14
+    draw_text(c, f['caps'], handle, pw / 2 + htrack * hsize / MM / 2, BLEED + SAFE + 0.3, hsize, k, htrack, anchor='middle')
+
+
+def fadelux_front(c, pal, f, pw, ph):
+    # The fade across the whole card, her name in the light part, a city in one line along the foot.
+    k = pal['k']
+    fade_fill(c, pal, 0, ph, page_rect(c, pw, ph))
+    one_line_city(c, k, pw, BLEED + 5.0)
+    name_block(c, f, pw / 2, ph / 2 + 6.6, k, 37.0)
+
+
+def fadelux_back(c, pal, f, pw, ph, url, placeholder):
+    cotton_back(c, pal, f, pw, ph, url, placeholder)
+
+
+def fadesketch_front(c, pal, f, pw, ph):
+    # The fade with the hand-drawn buildings from the first proof, smaller and quieter, all in black.
+    k = pal['k']
+    fade_fill(c, pal, 0, ph, page_rect(c, pw, ph))
+    scale = 0.80
+    draw_skyline(c, k, dx=(pw + 2.0) - 98.0 * scale, dy=0.0, scale=scale)
+    left = BLEED + SAFE
+    size = fit_size(f['fine'], NAME.upper(), 30.0, 0.30)
+    name_block(c, f, left, ph - BLEED - SAFE - cap_mm(f['fine'], size), k, 30.0, align='start')
+    draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 0.4, 12.2, k, 0.02)
+
+
+def fadesketch_back(c, pal, f, pw, ph, url, placeholder):
+    centred_back(c, pal, f, pw, ph, url, placeholder)
+
+
+def window_front(c, pal, f, pw, ph):
+    # A warm-white card with one arched window: the fade and a one-line city inside it.
+    k = pal['k']
+    flood(c, pal['cotton'], pw, ph)
+    aw, ah = 21.0, ph - 2 * (BLEED + SAFE)
+    ax, ay = BLEED + SAFE, BLEED + SAFE
+    fade_fill(c, pal, ay, ay + ah, arch_path(c, ax, ay, aw, ah))
+    c.saveState()
+    c.clipPath(arch_path(c, ax, ay, aw, ah), stroke=0, fill=0)
+    one_line_city(c, k, pw, ay + 2.4, seed=9, w=0.2, k=0.5)
+    c.restoreState()
+    c.setStrokeColor(k)
+    c.setLineWidth(0.2 * MM)
+    c.drawPath(arch_path(c, ax, ay, aw, ah), stroke=1, fill=0)
+
+    x = ax + aw + 8.0
+    size = fit_size(f['fine'], NAME.upper(), 33.0, 0.30)
+    name_block(c, f, x, ph - BLEED - SAFE - cap_mm(f['fine'], size) - 2.0, k, 33.0, align='start')
+    draw_text(c, f['sturdy'], PHONE, x, BLEED + SAFE + 0.4, 12.2, k, 0.02)
+
+
+def window_back(c, pal, f, pw, ph, url, placeholder):
+    centred_back(c, pal, f, pw, ph, url, placeholder)
+
+
 # ---------------------------------------------------------------- build
 
 DESIGNS = {
@@ -739,6 +844,9 @@ DESIGNS = {
     'noir': dict(letter='F', title='Noir', trim=(90.0, 50.0), front=noir_front, back=noir_back, group='minimal'),
     'line': dict(letter='G', title='One line', trim=(90.0, 50.0), front=line_front, back=line_back, group='minimal'),
     'field': dict(letter='H', title='Orange field', trim=(90.0, 50.0), front=field_front, back=field_back, group='minimal'),
+    'fadelux': dict(letter='I', title='Fade, centred', trim=(90.0, 50.0), front=fadelux_front, back=fadelux_back, group='fade'),
+    'fadesketch': dict(letter='J', title='Fade and sketch', trim=(90.0, 50.0), front=fadesketch_front, back=fadesketch_back, group='fade'),
+    'window': dict(letter='K', title='Fade window', trim=(90.0, 50.0), front=window_front, back=window_back, group='fade'),
 }
 
 
@@ -820,6 +928,9 @@ def sheet(out, group=None, name='intisar-card-options.png'):
         'noir': 'Matte black both sides, white lettering',
         'line': 'Her name and a city in one unbroken line',
         'field': 'Her orange as a flat field, black lettering',
+        'fadelux': 'Your fade, her name, a city in one line',
+        'fadesketch': 'Your fade with the hand-drawn buildings',
+        'window': 'The fade and city inside one arched window',
     }
     rows = []
     for key, d in DESIGNS.items():
@@ -863,16 +974,18 @@ if __name__ == '__main__':
     ap.add_argument('--out', default=str(HERE / 'out'))
     ap.add_argument('--sheet', action='store_true', help='Also make the comparison picture (needs all proofs).')
     ap.add_argument('--minimal', action='store_true', help='Build the minimal set (E to H) and its comparison picture.')
+    ap.add_argument('--group', choices=['minimal', 'fade'], help='Build one set of options and its comparison picture.')
     args = ap.parse_args()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    if args.minimal:
+    group = args.group or ('minimal' if args.minimal else None)
+    if group:
         for key, d in DESIGNS.items():
-            if d.get('group') == 'minimal':
+            if d.get('group') == group:
                 make(key, args.url, out)
         if not args.url:
-            sheet(out, 'minimal', 'intisar-card-minimal-options.png')
+            sheet(out, group, f'intisar-card-{group}-options.png')
     else:
         for key in (DESIGNS if args.all else [args.design]):
             make(key, args.url, out)
