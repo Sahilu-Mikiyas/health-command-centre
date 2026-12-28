@@ -72,6 +72,10 @@ PALETTES = {
         'k': CMYKColor(0, 0, 0, 1),
         'black': CMYKColor(0.60, 0.40, 0.40, 1),
         'cotton': CMYKColor(0, 0.01, 0.03, 0),
+        # LED billboard: warm light around the screen, and a faint warm edge on the screen itself
+        'glow': CMYKColor(0, 0.36, 0.52, 0),
+        'glowmid': CMYKColor(0, 0.12, 0.19, 0),
+        'screenedge': CMYKColor(0, 0.07, 0.10, 0),
     },
     # Screen twins. The orange and its fade are sampled from her profile picture.
     'rgb': {
@@ -80,6 +84,7 @@ PALETTES = {
         'apricot': rgb('#F3A77C'), 'clay': rgb('#BF5327'), 'orange': rgb('#F76921'),
         'fade1': rgb('#FEF3EF'), 'fade2': rgb('#FFBE9E'), 'fade3': rgb('#F78748'),
         'k': rgb('#141414'), 'black': rgb('#111111'), 'cotton': rgb('#FBF9F4'),
+        'glow': rgb('#FBB587'), 'glowmid': rgb('#FCE2CF'), 'screenedge': rgb('#FDEEE3'),
     },
 }
 
@@ -1176,14 +1181,87 @@ def crane_poster_back(c, pal, f, pw, ph, url, placeholder):
 # Lettering stays as sparse as on J1; TikTok is a small mark instead of the word.
 
 
+def soft_glow(c, pal, x0, y0, x1, y1, r):
+    """Warm light spilling out of a rectangle and fading into the paper (a fade, asked for here)."""
+    cols = (pal['glow'], pal['glowmid'], pal['cotton'])
+    stops = (0, 0.42, 1)
+    edges = [
+        (x0, y1, x1, y1 + r, (0, y1), (0, y1 + r)),          # above
+        (x0, y0 - r, x1, y0, (0, y0), (0, y0 - r)),          # below
+        (x0 - r, y0, x0, y1, (x0, 0), (x0 - r, 0)),          # left
+        (x1, y0, x1 + r, y1, (x1, 0), (x1 + r, 0)),          # right
+    ]
+    for rx0, ry0, rx1, ry1, a, b in edges:
+        c.saveState()
+        clip = c.beginPath()
+        clip.rect(rx0 * MM, ry0 * MM, (rx1 - rx0) * MM, (ry1 - ry0) * MM)
+        c.clipPath(clip, stroke=0, fill=0)
+        c.linearGradient(a[0] * MM, a[1] * MM, b[0] * MM, b[1] * MM, cols, stops, extend=True)
+        c.restoreState()
+    for cx, cy, rx0, ry0 in [(x0, y1, x0 - r, y1), (x1, y1, x1, y1), (x0, y0, x0 - r, y0 - r), (x1, y0, x1, y0 - r)]:
+        c.saveState()
+        clip = c.beginPath()
+        clip.rect(rx0 * MM, ry0 * MM, r * MM, r * MM)
+        c.clipPath(clip, stroke=0, fill=0)
+        c.radialGradient(cx * MM, cy * MM, r * MM, cols, stops, extend=True)
+        c.restoreState()
+
+
+def led_screen(c, pal, x0, y0, x1, y1, glow=3.4):
+    """An LED billboard: light around it, a lit white screen, a thin dark bezel."""
+    k = pal['k']
+    soft_glow(c, pal, x0, y0, x1, y1, glow)
+    c.setFillColor(pal['white'])
+    c.rect(x0 * MM, y0 * MM, (x1 - x0) * MM, (y1 - y0) * MM, stroke=0, fill=1)
+    # the screen is brightest in the middle: a faint warm edge inside
+    e = 1.5
+    inner = [
+        (x0, y1 - e, x1, y1, (0, y1), (0, y1 - e)),
+        (x0, y0, x1, y0 + e, (0, y0), (0, y0 + e)),
+    ]
+    for rx0, ry0, rx1, ry1, a, b in inner:
+        c.saveState()
+        clip = c.beginPath()
+        clip.rect(rx0 * MM, ry0 * MM, (rx1 - rx0) * MM, (ry1 - ry0) * MM)
+        c.clipPath(clip, stroke=0, fill=0)
+        c.linearGradient(a[0] * MM, a[1] * MM, b[0] * MM, b[1] * MM, (pal['screenedge'], pal['white']), extend=True)
+        c.restoreState()
+    c.setStrokeColor(k)
+    c.setLineWidth(0.5 * MM)
+    c.setLineJoin(1)
+    c.roundRect(x0 * MM, y0 * MM, (x1 - x0) * MM, (y1 - y0) * MM, 0.5 * MM, stroke=1, fill=0)
+
+
 def chosen_back(c, pal, f, pw, ph, url, placeholder):
     k = pal['k']
     flood(c, pal['cotton'], pw, ph)
     s = Sketch(c, k, seed=17)
     ground = -1.0
 
-    # The code being lifted, and the open frame it is lowered onto.
-    bx0, bx1, by0, by1 = 45.0, 69.0, 10.6, 34.6
+    # ---- the building on the right, with a wide LED billboard on its roof
+    nx0, top = 65.6, 20.4
+    gx0, gx1, gy0, gy1 = 64.4, 89.2, 22.9, 33.5          # the screen: about 25 x 10.6 mm, wider than tall
+    soft = 3.4
+    led_screen(c, pal, gx0, gy0, gx1, gy1, soft)
+    s.box(nx0, ground, pw + 2, top, 0.22, 0.45, bottom=False)
+    s.windows(nx0 + 1.0, 4.0, pw + 1.6, top - 1.0, 6, 5, lit=0.2)
+    for px in (gx0 + 4.0, gx1 - 4.0):
+        s.line(px, top, px, gy0 - 0.25, 0.22)
+
+    # on the screen: INTISAR / at   +   the Emarosh logo
+    lh = (gy1 - gy0) - 1.7
+    lw = lh * EMAROSH_ASPECT
+    inner_w = (gx1 - gx0) - 2.6
+    name_size = max(7.5, min(8.4, fit_size(f['sturdy'], NAME.upper(), inner_w - lw - 1.8, 0.14)))
+    name_w = text_width(f['sturdy'], NAME.upper(), name_size, 0.14)
+    x = gx0 + ((gx1 - gx0) - (name_w + 1.8 + lw)) / 2
+    mid = (gy0 + gy1) / 2
+    draw_text(c, f['sturdy'], NAME.upper(), x, mid + 0.5, name_size, k, 0.14)
+    draw_text(c, f['italic'], 'at', x + 0.1, mid - 3.3, 8.6, k)
+    emarosh_logo(c, x + name_w + 1.8, gy0 + 0.85, lh)
+
+    # ---- the code being lifted, and the open frame it is lowered onto
+    bx0, bx1, by0, by1 = 39.0, 62.6, 10.6, 34.2          # 23.6 mm block (smaller ones failed the rough-photo test)
     cx = (bx0 + bx1) / 2
     third = (bx1 - bx0) / 3
     for i in range(4):
@@ -1193,27 +1271,8 @@ def chosen_back(c, pal, f, pw, ph, url, placeholder):
     s.line(bx0, 3.6, bx0 + third, 8.0, 0.12)
     s.line(bx0 + third, 3.6, bx0, 8.0, 0.12)
 
-    # The building on the right, running off the edge as before.
-    nx0, top = 72.6, 18.4
-    s.box(nx0, ground, pw + 2, top, 0.22, 0.45, bottom=False)
-    s.windows(nx0 + 1.0, 4.0, pw + 1.6, top - 1.0, 5, 5, lit=0.2)
-
-    # Its rooftop billboard: INTISAR at [Emarosh].
-    gx0, gx1, gy0, gy1 = 72.2, 88.4, 20.6, 37.6
-    for px in (gx0 + 3.2, gx1 - 3.2):
-        s.line(px, top, px, gy0, 0.2)
-    c.setFillColor(pal['white'])
-    c.rect(gx0 * MM, gy0 * MM, (gx1 - gx0) * MM, (gy1 - gy0) * MM, stroke=0, fill=1)
-    s.box(gx0, gy0, gx1, gy1, 0.24, 0.45)
-    mid = (gx0 + gx1) / 2
-    name_size = min(8.6, fit_size(f['sturdy'], NAME.upper(), (gx1 - gx0) - 2.6, 0.2))
-    draw_text(c, f['sturdy'], NAME.upper(), mid + 0.2 * name_size / MM / 2, gy1 - 3.6, name_size, k, 0.2, anchor='middle')
-    draw_text(c, f['italic'], 'at', mid, gy1 - 6.5, 8.6, k, anchor='middle')
-    lh = 9.4
-    emarosh_logo(c, mid - lh * EMAROSH_ASPECT / 2, gy0 + 0.7, lh)
-
-    # The crane.
-    mast, jib = 39.6, 46.0
+    # ---- the crane
+    mast, jib = 34.6, 46.0
     s.line(mast - 0.55, ground, mast - 0.55, jib, 0.18)
     s.line(mast + 0.55, ground, mast + 0.55, jib, 0.18)
     y, flip = 2.0, False
@@ -1221,11 +1280,11 @@ def chosen_back(c, pal, f, pw, ph, url, placeholder):
         a, b = (mast - 0.55, mast + 0.55) if flip else (mast + 0.55, mast - 0.55)
         s.line(a, y, b, y + 1.5, 0.12)
         y, flip = y + 1.5, not flip
-    s.line(mast - 6.4, jib, bx1 + 3.4, jib, 0.26, 0.25)
+    s.line(mast - 6.0, jib, bx1 + 3.4, jib, 0.26, 0.25)
     s.line(mast, jib, mast, jib + 3.0, 0.2)
     s.line(mast, jib + 3.0, bx1 + 3.4, jib, 0.12)
-    s.line(mast, jib + 3.0, mast - 6.4, jib, 0.12)
-    s.fill(mast - 6.8, jib - 1.9, mast - 4.6, jib)
+    s.line(mast, jib + 3.0, mast - 6.0, jib, 0.12)
+    s.fill(mast - 6.4, jib - 1.9, mast - 4.3, jib)
     s.box(cx - 0.9, jib - 1.0, cx + 0.9, jib, 0.16, 0)
     s.line(cx, jib - 1.0, cx, by1 + 4.6, 0.14)
     s.box(cx - 0.6, by1 + 3.5, cx + 0.6, by1 + 4.6, 0.16, 0)
@@ -1234,17 +1293,31 @@ def chosen_back(c, pal, f, pw, ph, url, placeholder):
     c.setFillColor(pal['white'])
     c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
     s.box(bx0, by0, bx1, by1, 0.24, 0.5)
-    quiet = 2.6
+    quiet = 2.3
     qr_plain(c, pal, f, bx0 + quiet, by0 + quiet, (bx1 - bx0) - 2 * quiet, url, placeholder, 'k')
 
-    # Lettering: as sparse as before. Two small lines at the top, number and TikTok at the foot.
-    left = BLEED + SAFE
-    draw_text(c, f['caps'], 'SCAN TO VIEW', left, 40.4, 7.5, k, 0.14)
-    draw_text(c, f['caps'], 'HOMES & PRICES', left, 36.8, 7.5, k, 0.14)
-    size = min(12.6, fit_size(f['sturdy'], PHONE, 27.6, 0.02))
-    draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 5.4, size, k, 0.02)
-    tiktok_mark(c, left, BLEED + SAFE, 3.4, k)
-    draw_text(c, f['caps'], TIKTOK, left + 4.5, BLEED + SAFE + 0.5, 8.2, k, 0.0)
+    # ---- lettering: one column, three equal rows. Each row is a small label over its value,
+    # all on one left edge, rows divided by hairlines. (Same order every time: what, then the answer.)
+    left, right = BLEED + SAFE, 30.6
+    width = right - left
+    pitch, first = 11.9, 42.6
+    rows = [('SCAN TO VIEW', 'Homes & prices', 'serif'),
+            ('CALL', PHONE, 'serif'),
+            ('tiktok', TIKTOK, 'sans')]
+    for i, (label, value, kind) in enumerate(rows):
+        topy = first - i * pitch
+        if label == 'tiktok':
+            tiktok_mark(c, left, topy - 3.3, 3.1, k)
+        else:
+            draw_text(c, f['caps'], label, left, topy - 2.5, 7.5, k, 0.16)
+        if kind == 'serif':
+            size = min(11.0, fit_size(f['sturdy'], value, width, 0.01))
+            draw_text(c, f['sturdy'], value, left, topy - 7.9, size, k, 0.01)
+        else:
+            size = min(8.6, fit_size(f['caps'], value, width, 0.0))
+            draw_text(c, f['caps'], value, left, topy - 7.6, size, k, 0.0)
+        if i < len(rows) - 1:
+            rule(c, left, right, topy - 10.2, k, 0.2)
 
 
 # ---------------------------------------------------------------- build
