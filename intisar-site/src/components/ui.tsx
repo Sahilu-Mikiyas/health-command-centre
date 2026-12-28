@@ -1,0 +1,88 @@
+import type { ReactNode, SVGProps } from 'react'
+import { hero } from '../content/copy'
+import { useLang } from '../lib/lang'
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number }
+
+function Icon({ size = 22, children, ...rest }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...rest}
+    >
+      {children}
+    </svg>
+  )
+}
+
+export const PhoneIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
+  </Icon>
+)
+export const ArrowRight = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+)
+export const ArrowLeft = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </Icon>
+)
+export const ArrowUpRight = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 17 17 7M8 7h9v9" />
+  </Icon>
+)
+export const ChatIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12Z" />
+  </Icon>
+)
+
+export function Container({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`mx-auto w-full max-w-7xl px-5 lg:px-10 ${className}`}>{children}</div>
+}
+
+/**
+ * Intisar's photo. Always shown whole: never cropped, never retouched.
+ * The picture is white at the top and orange (#f76921) at the bottom,
+ * so on a phone it melts into the white page above and the orange band below.
+ */
+export function Portrait({
+  eager = false,
+  sizes = '100vw',
+  className = '',
+}: {
+  eager?: boolean
+  sizes?: string
+  className?: string
+}) {
+  const { t } = useLang()
+  return (
+    <picture>
+      <source type="image/webp" srcSet="/intisar-720.webp 720w, /intisar-1080.webp 1080w" sizes={sizes} />
+      <img
+        src="/intisar-1080.jpg"
+        width={1080}
+        height={1080}
+        alt={t(hero.photoAlt)}
+        className={`block h-auto w-full ${className}`}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchPriority={eager ? 'high' : undefined}
+      />
+    </picture>
+  )
+}
+
+export const formatNumber = (n: number) => n.toLocaleString('en-US')

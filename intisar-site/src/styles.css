@@ -1,0 +1,552 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Intisar Realtor: brand tokens
+   Orange is sampled from her profile picture (#f76921).
+   Green is the second colour. No bright blue. No gradients.
+------------------------------------------------------------------- */
+@theme {
+  --color-ink: #17110d;
+  --color-paper: #ffffff;
+  --color-cream: #fff3e8;
+  --color-orange: #f76921;
+  --color-orange-deep: #c9470a;
+  --color-green: #0f5a3c;
+  --color-green-deep: #0a4029;
+  --color-mint: #d9efe1;
+
+  --font-display: "Bricolage Grotesque Variable", "Noto Sans Ethiopic Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Noto Sans Ethiopic Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Two letters only, so the language button never needs the big Amharic font. */
+@font-face {
+  font-family: "Am Toggle";
+  src: url("./assets/am-toggle.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 76px;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: var(--color-orange);
+    color: var(--color-ink);
+  }
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  .tone-ink :focus-visible,
+  .tone-green :focus-visible {
+    outline-color: var(--color-cream);
+  }
+}
+
+@layer components {
+/* ---------------- Lettering ---------------- */
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+}
+html[lang="am"] .display {
+  letter-spacing: -0.01em;
+  line-height: 1.14;
+}
+
+.eyebrow {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+html[lang="am"] .eyebrow {
+  letter-spacing: 0.04em;
+  font-size: 0.9375rem;
+}
+
+.hero-title {
+  font-size: clamp(3.5rem, 18vw, 5.4rem);
+}
+html[lang="am"] .hero-title {
+  font-size: clamp(3rem, 15.4vw, 4.6rem);
+}
+@media (min-width: 1024px) {
+  .hero-title,
+  html[lang="am"] .hero-title {
+    font-size: clamp(5.5rem, 9.2vw, 9.5rem);
+  }
+  html[lang="am"] .hero-title {
+    font-size: clamp(4.6rem, 7.6vw, 8rem);
+  }
+}
+
+/* Headline lines rise from behind a mask. */
+.headline .line {
+  display: block;
+  overflow: hidden;
+  padding: 0.06em 0.06em 0.12em;
+  margin: -0.06em -0.06em -0.12em;
+}
+.headline .line > span {
+  display: block;
+  transform: translate3d(0, 112%, 0);
+  transition: transform 1.05s var(--ease-expo);
+  transition-delay: var(--d, 0ms);
+}
+.headline.is-in .line > span {
+  transform: none;
+}
+
+/* The marker under a key word. Colours come from the section's tone. */
+.mark {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  transition: color 0.35s ease 0.75s;
+}
+.mark::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -0.07em;
+  right: -0.07em;
+  bottom: var(--mark-bottom, 0.1em);
+  height: var(--mark-h, 0.34em);
+  background: var(--mark-bg, var(--color-orange));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.9s var(--ease-expo) 0.6s;
+}
+.is-in .mark {
+  color: var(--mark-fg, inherit);
+}
+.is-in .mark::after {
+  transform: scaleX(1);
+}
+html[lang="am"] .mark::after {
+  bottom: var(--mark-bottom, 0.16em);
+}
+
+.tone-ink {
+  --mark-bg: var(--color-orange);
+  --mark-fg: var(--color-ink);
+  --mark-h: 86%;
+  --mark-bottom: 7%;
+}
+.tone-green {
+  --mark-bg: var(--color-cream);
+  --mark-fg: var(--color-green-deep);
+  --mark-h: 86%;
+  --mark-bottom: 7%;
+}
+.tone-orange {
+  --mark-bg: var(--color-ink);
+  --mark-fg: var(--color-cream);
+  --mark-h: 86%;
+  --mark-bottom: 7%;
+}
+
+/* ---------------- Motion ---------------- */
+
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.7s ease,
+    transform 0.95s var(--ease-expo);
+  transition-delay: var(--d, 0ms);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.page {
+  animation: page-in 0.55s var(--ease-expo) both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+}
+
+.hero-photo {
+  overflow: hidden;
+}
+.hero-photo img {
+  transform-origin: 50% 100%;
+  animation: photo-in 1.4s var(--ease-expo) 0.1s both;
+}
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+.marquee {
+  display: flex;
+  overflow: hidden;
+  user-select: none;
+}
+.marquee-track {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  animation: marquee 26s linear infinite;
+}
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 11vw, 5rem);
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+html[lang="am"] .marquee-item {
+  letter-spacing: 0;
+}
+.marquee-dot {
+  width: 0.26em;
+  height: 0.26em;
+  margin: 0 0.5em;
+  background: var(--color-orange);
+  transform: rotate(45deg);
+}
+@keyframes marquee {
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+/* ---------------- Buttons and chips ---------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.5rem;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn svg {
+  flex-shrink: 0;
+}
+.btn-ink {
+  background: var(--color-ink);
+  color: #fff;
+}
+.btn-orange {
+  background: var(--color-orange);
+  color: var(--color-ink);
+}
+.btn-cream {
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+.btn-green {
+  background: var(--color-green);
+  color: #fff;
+}
+.btn-line {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+@media (hover: hover) {
+  .btn-ink:hover {
+    background: var(--color-orange);
+    color: var(--color-ink);
+  }
+  .btn-orange:hover,
+  .btn-cream:hover {
+    background: #fff;
+  }
+  .btn-line:hover {
+    background: var(--color-ink);
+    color: #fff;
+    box-shadow: none;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.125rem;
+  padding: 0.25rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.chip i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Round arrow that nudges on hover or tap. */
+.arrow-pill {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform 0.35s var(--ease-expo);
+}
+.arrow-pill svg {
+  color: var(--arrow-fg, #fff);
+}
+a:hover .arrow-pill,
+a:active .arrow-pill {
+  transform: translateX(6px);
+}
+
+/* ---------------- Project cards ---------------- */
+
+.card {
+  border-radius: 2rem;
+  overflow: hidden;
+}
+/* On a phone the cards slide over each other as you scroll. */
+@media (max-width: 767px) {
+  .stack {
+    display: flex;
+    flex-direction: column;
+  }
+  .stack > * {
+    position: sticky;
+    top: calc(70px + var(--i, 0) * 10px);
+    min-height: 31rem;
+  }
+}
+
+.bar {
+  height: 0.875rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  overflow: hidden;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: currentColor;
+  transition: width 1.4s var(--ease-expo) 0.25s;
+}
+.is-in .bar > i,
+.bar.is-in > i {
+  width: calc(var(--p, 0) * 100%);
+}
+
+/* ---------------- Menu ---------------- */
+
+.menu {
+  visibility: hidden;
+  clip-path: circle(0px at calc(100% - 44px) 30px);
+  transition:
+    clip-path 0.6s var(--ease-expo),
+    visibility 0s linear 0.6s;
+}
+.menu.is-open {
+  visibility: visible;
+  clip-path: circle(150vmax at calc(100% - 44px) 30px);
+  transition: clip-path 0.85s var(--ease-expo);
+}
+.menu-item {
+  opacity: 0;
+  transform: translate3d(0, 34px, 0);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+.menu.is-open .menu-item {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s ease,
+    transform 0.8s var(--ease-expo);
+  transition-delay: calc(140ms + var(--i, 0) * 70ms);
+}
+
+/* ---------------- Language button ---------------- */
+
+.lang {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  height: 2.5rem;
+  padding: 3px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+.lang button {
+  position: relative;
+  z-index: 1;
+  min-width: 2.6rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  transition: color 0.3s ease;
+}
+.lang button[aria-pressed="true"] {
+  color: #fff;
+}
+.lang .thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: var(--color-ink);
+  transition: transform 0.45s var(--ease-expo);
+}
+.lang[data-lang="am"] .thumb {
+  transform: translateX(100%);
+}
+.lang .am {
+  font-family: "Am Toggle", var(--font-sans);
+  font-size: 0.9375rem;
+}
+
+/* ---------------- Bottom call bar (phones) ---------------- */
+
+.callbar {
+  transform: translate3d(0, 120%, 0);
+  transition: transform 0.6s var(--ease-expo);
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+.callbar.is-on {
+  transform: none;
+}
+
+/* ---------------- Bethel floor chart ---------------- */
+
+.floor {
+  height: 1.75rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  transition:
+    background-color 0.35s ease,
+    transform 0.45s var(--ease-expo);
+}
+.band.is-active .floor {
+  background: var(--color-orange);
+}
+.band.is-active .floor:nth-child(2) {
+  transition-delay: 40ms;
+}
+.band.is-active .floor:nth-child(3) {
+  transition-delay: 80ms;
+}
+.band.is-active .floor:nth-child(4) {
+  transition-delay: 120ms;
+}
+
+input[type="range"].slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2.75rem;
+  background: transparent;
+}
+input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-ink);
+}
+input[type="range"].slider::-moz-range-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-ink);
+}
+input[type="range"].slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 2rem;
+  height: 2rem;
+  margin-top: -0.75rem;
+  border-radius: 50%;
+  border: 4px solid var(--color-ink);
+  background: #fff;
+}
+input[type="range"].slider::-moz-range-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 4px solid var(--color-ink);
+  background: #fff;
+}
+}
+
+/* ---------------- Calm mode ---------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .headline .line > span,
+  .menu-item,
+  .mark,
+  .mark::after,
+  .bar > i,
+  .callbar,
+  .menu {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .marquee-track,
+  .page,
+  .hero-photo img,
+  .chip i {
+    animation: none !important;
+  }
+}
