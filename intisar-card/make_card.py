@@ -965,10 +965,15 @@ def emarosh_logo(c, x, y, height):
     c.drawImage(str(EMAROSH_LOGO), x * MM, y * MM, width=height * EMAROSH_ASPECT * MM, height=height * MM, mask='auto')
 
 
-def crane_scene(c, pal, f, pw, ph, url, placeholder):
-    """The drawing only (no lettering): crane, the lifted code, the building below, a neighbour."""
+def crane_scene(c, pal, f, pw, ph, url, placeholder, mirror=False):
+    """The drawing only (no lettering): crane, the lifted code, the building below, a neighbour.
+    mirror=True flips the drawing left to right. The code itself is never mirrored."""
     k = pal['k']
     flood(c, pal['cotton'], pw, ph)
+    c.saveState()
+    if mirror:
+        c.translate(pw * MM, 0)
+        c.scale(-1, 1)
     s = Sketch(c, k, seed=17)
     ground = -1.0
     bx0, bx1, by0, by1 = 59.6, 83.6, 10.6, 34.6
@@ -1005,9 +1010,11 @@ def crane_scene(c, pal, f, pw, ph, url, placeholder):
     c.setFillColor(pal['white'])
     c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
     s.box(bx0, by0, bx1, by1, 0.24, 0.5)
+    c.restoreState()
     quiet = 2.6
-    qr_plain(c, pal, f, bx0 + quiet, by0 + quiet, (bx1 - bx0) - 2 * quiet, url, placeholder, 'k')
-    return s
+    qx0 = (pw - bx1) if mirror else bx0
+    qr_plain(c, pal, f, qx0 + quiet, by0 + quiet, (bx1 - bx0) - 2 * quiet, url, placeholder, 'k')
+    return Sketch(c, k, seed=31)
 
 
 def back_words(c, f, k, left, top):
@@ -1054,6 +1061,114 @@ def crane_sign_back(c, pal, f, pw, ph, url, placeholder):
     emarosh_logo(c, bx0 + ((bx1 - bx0) - h * EMAROSH_ASPECT) / 2, by0 + ((by1 - by0) - h) / 2, h)
 
 
+
+# ---------------------------------------------------------------- Option J1, creative lettering on the back
+# Mikiyas found the back lettering dull ("like a book"). Two ways to make the words part of the design.
+
+
+def word_tower(c, pal, f, k, x0=8.0, x1=45.0, base=5.2, sign='logo'):
+    """The words ARE a building. Each line of lettering is one storey, drawn like the other
+    towers. On the roof: the Emarosh sign ('logo'), or a wide billboard reading
+    "INTISAR at [Emarosh]" ('billboard'), the way builders put their name on a roof."""
+    s = Sketch(c, k, seed=23)
+    pad = 2.3
+    side = 2.4                                            # shaded strip on the right, like the other towers
+    room = (x1 - side) - x0 - 2 * pad
+    storeys = [                                           # bottom to top: height, what goes in it
+        (7.6, 'tiktok'),
+        (8.8, 'phone'),
+        (6.5, 'HOMES & PRICES'),
+        (6.5, 'SCAN TO SEE THE'),
+    ]
+    caps_size = min(fit_size(f['caps'], t, room, 0.2) for _, t in storeys[2:])
+    y = base
+    s.line(x0, -1.0, x0, base, 0.22)
+    s.line(x1, -1.0, x1, base, 0.22)
+    for h, what in storeys:
+        s.line(x0, y, x1, y, 0.2, 0.4)
+        mid = y + h / 2
+        if what == 'tiktok':
+            tiktok_mark(c, x0 + pad, mid - 1.75, 3.5, k)
+            draw_text(c, f['caps'], TIKTOK, x0 + pad + 4.6, mid - 1.05, 8.6, k, 0.02)
+        elif what == 'phone':
+            size = min(fit_size(f['sturdy'], PHONE, room, 0.02), 13.4)
+            draw_text(c, f['sturdy'], PHONE, x0 + pad, mid - cap_mm(f['sturdy'], size) / 2, size, k, 0.02)
+        else:
+            draw_text(c, f['caps'], what, x0 + pad, mid - cap_mm(f['caps'], caps_size) / 2, caps_size, k, 0.2)
+        y += h
+    top = y
+    s.box(x0, base, x1, top, 0.24, 0.5, bottom=False)
+    s.hatch(x1 - side, base, x1, top)
+    s.line(x1 - side, base, x1 - side, top, 0.14)
+
+    if sign == 'billboard':
+        # A wide rooftop billboard: INTISAR at [Emarosh logo].
+        bx0, bx1, by0, by1 = x0 + 0.8, x1 - 0.8, top + 1.9, top + 13.2
+        for px in (bx0 + 4.0, (bx0 + bx1) / 2, bx1 - 4.0):
+            s.line(px, top, px, by0, 0.2)
+        c.setFillColor(pal['white'])
+        c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
+        s.box(bx0, by0, bx1, by1, 0.24, 0.45)
+        lh = (by1 - by0) - 1.5                                   # logo height
+        lw = lh * EMAROSH_ASPECT
+        name_size = 9.2
+        name_w = text_width(f['sturdy'], NAME.upper(), name_size, 0.24)
+        at_w = text_width(f['italic'], 'at', 10.5)
+        gap = 1.9
+        total = name_w + gap + at_w + gap + lw
+        x = (bx0 + bx1) / 2 - total / 2
+        mid = (by0 + by1) / 2
+        draw_text(c, f['sturdy'], NAME.upper(), x, mid - cap_mm(f['sturdy'], name_size) / 2, name_size, k, 0.24)
+        draw_text(c, f['italic'], 'at', x + name_w + gap, mid - cap_mm(f['sturdy'], name_size) / 2, 10.5, k)
+        emarosh_logo(c, x + name_w + gap + at_w + gap, by0 + 0.75, lh)
+    else:
+        bx0, bx1, by0, by1 = x0 + 1.2, x0 + 13.4, top + 1.8, top + 13.0
+        for px in (bx0 + 2.4, bx1 - 2.4):
+            s.line(px, top, px, by0, 0.2)
+        c.setFillColor(pal['white'])
+        c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
+        s.box(bx0, by0, bx1, by1, 0.22, 0.4)
+        h = (by1 - by0) - 1.6
+        emarosh_logo(c, bx0 + ((bx1 - bx0) - h * EMAROSH_ASPECT) / 2, by0 + 0.8, h)
+        s.box(x1 - 12.5, top, x1 - 7.5, top + 1.7, 0.18, 0.25, bottom=False)
+        s.line(x1 - 4.6, top, x1 - 4.6, top + 5.4, 0.16)
+
+
+def crane_words_back(c, pal, f, pw, ph, url, placeholder):
+    crane_scene(c, pal, f, pw, ph, url, placeholder)
+    word_tower(c, pal, f, pal['k'])
+
+
+def crane_billboard_back(c, pal, f, pw, ph, url, placeholder):
+    """Mikiyas's idea: a rooftop billboard on the right-hand building, "INTISAR at Emarosh".
+    The crane and the code move to the left; her building of words stands on the right."""
+    crane_scene(c, pal, f, pw, ph, url, placeholder, mirror=True)
+    word_tower(c, pal, f, pal['k'], x0=50.4, x1=88.0, sign='billboard')
+
+
+def crane_poster_back(c, pal, f, pw, ph, url, placeholder):
+    """Idea B: one big italic word carries the side, the way a magazine cover would.
+    Small lines hang off it; a hand-drawn arrow walks the eye to the code."""
+    k = pal['k']
+    s = crane_scene(c, pal, f, pw, ph, url, placeholder)
+    left = BLEED + SAFE
+    big = fit_size(f['italic'], 'homes', 38.0, -0.02)
+    draw_text(c, f['italic'], 'homes', left - 0.6, 32.6, big, k, -0.02)
+    draw_text(c, f['sturdy'], 'See the', left + 10.4, 43.6, 11.5, k, 0.0)
+    draw_text(c, f['sturdy'], 'and the prices.', left + 0.4, 27.4, 11.5, k, 0.0)
+
+    # "scan the code" with a drawn arrow towards the code
+    w = draw_text(c, f['caps'], 'SCAN THE CODE', left + 0.4, 21.6, 7.5, k, 0.2)
+    ax0, ax1, ay = left + w + 2.6, 51.4, 22.5
+    s.line(ax0, ay, ax1, ay, 0.2)
+    s.line(ax1, ay, ax1 - 1.7, ay + 1.1, 0.2)
+    s.line(ax1, ay, ax1 - 1.7, ay - 1.1, 0.2)
+
+    draw_text(c, f['sturdy'], PHONE, left + 0.4, BLEED + SAFE + 5.4, 12.6, k, 0.02)
+    tiktok_row(c, f, k, left + 0.4, BLEED + SAFE + 0.5)
+    emarosh_logo(c, 41.4, BLEED + SAFE - 0.2, 9.6)
+
+
 # ---------------------------------------------------------------- build
 
 DESIGNS = {
@@ -1072,6 +1187,9 @@ DESIGNS = {
     'cranefade': dict(letter='J2', title='Crane lifts the code', trim=(90.0, 50.0), front=fadesketch_front, back=crane_fade_back, group='crane'),
     'cranewith': dict(letter='J1a', title='Signature line', trim=(90.0, 50.0), front=fadesketch_front, back=crane_with_back, group='emarosh'),
     'cranesign': dict(letter='J1b', title='Site board', trim=(90.0, 50.0), front=fadesketch_front, back=crane_sign_back, group='emarosh'),
+    'cranebillboard': dict(letter='J1c', title='Rooftop billboard', trim=(90.0, 50.0), front=fadesketch_front, back=crane_billboard_back, group='lettering'),
+    'cranewords': dict(letter='J1d', title='Words as a building', trim=(90.0, 50.0), front=fadesketch_front, back=crane_words_back, group='lettering'),
+    'craneposter': dict(letter='J1e', title='One big word', trim=(90.0, 50.0), front=fadesketch_front, back=crane_poster_back, group='lettering'),
 }
 
 
@@ -1160,6 +1278,9 @@ def sheet(out, group=None, name='intisar-card-options.png'):
         'cranefade': 'Same front. Back carries the fade too',
         'cranewith': '"Realtor with" and the Emarosh logo, like a signature',
         'cranesign': 'The Emarosh logo on a builder board in the drawing',
+        'cranewords': 'Each line is a storey. Emarosh sign on the roof',
+        'craneposter': 'A large italic word leads; an arrow points to the code',
+        'cranebillboard': 'Your idea: "INTISAR at Emarosh" on the roof, right side',
     }
     rows = []
     for key, d in DESIGNS.items():
@@ -1203,7 +1324,7 @@ if __name__ == '__main__':
     ap.add_argument('--out', default=str(HERE / 'out'))
     ap.add_argument('--sheet', action='store_true', help='Also make the comparison picture (needs all proofs).')
     ap.add_argument('--minimal', action='store_true', help='Build the minimal set (E to H) and its comparison picture.')
-    ap.add_argument('--group', choices=['minimal', 'fade', 'crane', 'emarosh'], help='Build one set of options and its comparison picture.')
+    ap.add_argument('--group', choices=['minimal', 'fade', 'crane', 'emarosh', 'lettering'], help='Build one set of options and its comparison picture.')
     args = ap.parse_args()
 
     out = Path(args.out)
