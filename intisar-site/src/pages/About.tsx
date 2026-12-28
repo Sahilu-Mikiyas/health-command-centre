@@ -13,8 +13,8 @@ export default function About() {
       <section className="pt-[96px] lg:pt-40">
         <Container className="lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
           <div>
-            <Headline as="h1" lines={t(about.lines)} className="text-[clamp(2.9rem,13.4vw,6.4rem)]" delay={100} />
-            <Reveal as="p" delay={450} className="mt-8 hidden max-w-lg text-[1.35rem] leading-[1.4] lg:block">
+            <Headline as="h1" lines={t(about.lines)} className="text-[clamp(2.5rem,11vw,4.6rem)]" delay={100} />
+            <Reveal as="p" delay={450} className="mt-8 hidden max-w-lg text-[1.25rem] leading-[1.5] text-soft lg:block">
               {t(about.body)}
             </Reveal>
           </div>
@@ -23,7 +23,7 @@ export default function About() {
         </Container>
 
         <Container className="mt-10 lg:hidden">
-          <Reveal as="p" className="display text-[1.5rem] !leading-[1.3]">
+          <Reveal as="p" className="text-[1.1875rem] leading-[1.5] text-soft">
             {t(about.body)}
           </Reveal>
         </Container>
@@ -35,7 +35,7 @@ export default function About() {
             {about.facts.map((f, i) => (
               <Reveal key={i} delay={i * 70} className="rule grid gap-1 border-t py-6 lg:grid-cols-[1fr_2fr] lg:items-baseline">
                 <dt className="eyebrow">{t(f.k)}</dt>
-                <dd className="display text-[clamp(2.3rem,10.6vw,4.6rem)]">{t(f.v)}</dd>
+                <dd className="display text-[clamp(1.7rem,7.6vw,2.8rem)]">{t(f.v)}</dd>
               </Reveal>
             ))}
           </dl>

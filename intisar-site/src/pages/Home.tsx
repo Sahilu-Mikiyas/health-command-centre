@@ -14,10 +14,10 @@ function HeroActions({ withCall = false }: { withCall?: boolean }) {
   return (
     <Reveal delay={600}>
       <div className="flex items-end gap-4">
-        <span className="display text-[5.2rem] !leading-[0.8] lg:text-[6.5rem]">
+        <span className="display text-[3.7rem] !leading-[0.85] lg:text-[4.6rem]">
           <CountUp to={50} suffix="+" />
         </span>
-        <p className="max-w-[13rem] pb-1 text-[1.125rem] font-semibold leading-[1.2]">{t(hero.statLabel)}</p>
+        <p className="max-w-[13rem] pb-0.5 text-[1.0313rem] leading-[1.3] text-soft">{t(hero.statLabel)}</p>
       </div>
       <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap">
         {withCall && (
@@ -40,7 +40,7 @@ export default function Home() {
       <section className="pt-[86px] lg:pt-40">
         <Container className="lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
           <div>
-            <Reveal as="p" className="eyebrow">
+            <Reveal as="p" className="eyebrow eyebrow-accent">
               {t(hero.eyebrow)}
             </Reveal>
             <Headline as="h1" lines={t(hero.lines)} className="hero-title mt-4" delay={150} step={120} />
@@ -58,22 +58,22 @@ export default function Home() {
       </section>
 
       <Street className="mt-12 lg:mt-20" />
-      <Marquee items={projects.map((p) => t(p.name))} className="bg-sand py-3 text-forest" />
+      <Marquee items={projects.map((p) => t(p.name))} className="border-y border-line py-3.5 text-ink" />
 
       <section className="pb-16 pt-20 lg:pb-28 lg:pt-28">
         <Container>
-          <Headline lines={t(projectsCopy.title)} className="text-[clamp(3.4rem,16vw,7.5rem)]" />
-          <Reveal as="p" delay={120} className="mt-5 max-w-md text-[1.25rem] font-semibold leading-snug">
+          <Headline lines={t(projectsCopy.title)} className="text-[clamp(2.5rem,10.6vw,4.4rem)]" />
+          <Reveal as="p" delay={120} className="mt-4 max-w-md text-[1.125rem] leading-[1.5] text-soft">
             {t(projectsCopy.lead)}
           </Reveal>
 
-          <div className="stack mt-10 gap-5 md:grid md:grid-cols-2 lg:mt-14 lg:gap-7">
+          <div className="mt-9 grid gap-4 md:grid-cols-2 lg:mt-12 lg:gap-6">
             {projects.map((p, i) => (
               <ProjectCard key={p.slug} project={p} i={i} />
             ))}
           </div>
 
-          <Reveal as="p" className="mt-8 max-w-xl text-[1.0625rem] font-semibold leading-snug">
+          <Reveal as="p" className="mt-8 max-w-xl text-[1rem] leading-[1.5] text-muted">
             {t(projectsCopy.disclaimer)}
           </Reveal>
         </Container>

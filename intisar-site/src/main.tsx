@@ -1,5 +1,5 @@
-import '@fontsource-variable/fraunces/opsz.css'
-import '@fontsource-variable/fraunces/opsz-italic.css'
+import '@fontsource-variable/newsreader/wght.css'
+import '@fontsource-variable/newsreader/wght-italic.css'
 import '@fontsource-variable/instrument-sans/wght.css'
 import '@fontsource-variable/noto-sans-ethiopic/wght.css'
 import '@fontsource-variable/noto-serif-ethiopic/wght.css'

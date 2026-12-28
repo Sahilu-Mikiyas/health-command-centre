@@ -18,9 +18,9 @@ const links = [
 function Wordmark({ onClick }: { onClick?: () => void }) {
   return (
     <Link to="/" onClick={onClick} className="flex items-center gap-2.5 leading-none" aria-label={site.name}>
-      <span className="font-display text-[1.7rem] font-[600] tracking-[-0.02em]">Intisar</span>
+      <span className="font-display text-[1.6rem] font-[500] tracking-[-0.02em]">Intisar</span>
       <i className="h-1.5 w-1.5 rotate-45 bg-orange" />
-      <span className="text-[0.72rem] font-bold uppercase tracking-[0.2em]">Realtor</span>
+      <span className="eyebrow !text-ink">Realtor</span>
     </Link>
   )
 }
@@ -101,7 +101,7 @@ function Header() {
               aria-controls="menu"
               aria-label={t(open ? nav.close : nav.menu)}
               className={`relative grid h-10 w-10 place-items-center rounded-full transition-colors duration-300 lg:hidden ${
-                open ? 'bg-apricot text-ink' : 'bg-forest text-cream'
+                open ? 'bg-cream text-ink' : 'bg-ink text-cream'
               }`}
             >
               <span
@@ -121,7 +121,7 @@ function Header() {
 
       <div
         id="menu"
-        className={`menu tone-dark fixed inset-0 z-40 flex flex-col bg-forest-deep pt-[86px] text-cream lg:hidden ${
+        className={`menu tone-dark fixed inset-0 z-40 flex flex-col bg-night pt-[86px] text-cream lg:hidden ${
           open ? 'is-open' : ''
         }`}
         aria-hidden={!open}
@@ -135,19 +135,19 @@ function Header() {
               tabIndex={open ? 0 : -1}
               style={{ '--i': i } as CSSProperties}
               className={({ isActive }) =>
-                `menu-item display rule flex items-baseline gap-4 border-b py-4 text-[2.9rem] ${
+                `menu-item display rule flex items-baseline gap-5 border-b py-4 text-[2.3rem] ${
                   isActive ? 'italic text-apricot' : ''
                 }`
               }
             >
-              <span className="font-sans text-[0.875rem] font-bold not-italic tracking-[0.1em] text-apricot">0{i + 1}</span>
+              <span className="eyebrow not-italic">0{i + 1}</span>
               {t(l.label)}
             </NavLink>
           ))}
         </nav>
 
         <div className="menu-item mt-auto grid gap-3 px-5" style={{ '--i': 5 } as CSSProperties}>
-          <a href={site.phoneHref} className="btn btn-accent" tabIndex={open ? 0 : -1}>
+          <a href={site.phoneHref} className="btn btn-light" tabIndex={open ? 0 : -1}>
             <PhoneIcon /> {t(cta.callShort)} {site.phoneDisplay}
           </a>
           {site.whatsappUrl && (
@@ -209,21 +209,21 @@ function CallBar() {
 function Footer() {
   const { t } = useLang()
   return (
-    <footer className="tone-dark bg-forest-deep pb-32 pt-20 text-cream lg:pb-16 lg:pt-28">
+    <footer className="tone-dark border-t border-night-line bg-night pb-32 pt-20 text-cream lg:pb-16 lg:pt-28">
       <Container>
-        <Headline lines={t(footer.lines)} className="text-[clamp(2.7rem,12.6vw,6.5rem)]" />
+        <Headline lines={t(footer.lines)} className="text-[clamp(2.2rem,9.6vw,4.4rem)]" />
 
         <a
           href={site.phoneHref}
-          className="display mt-9 inline-block whitespace-nowrap text-[clamp(2.7rem,13.4vw,7.5rem)] text-apricot tabular-nums"
+          className="display mt-8 inline-block whitespace-nowrap text-[clamp(2.3rem,10.8vw,5rem)] text-apricot tabular-nums"
         >
           {site.phoneDisplay}
         </a>
 
         <div className="rule mt-12 grid gap-10 border-t pt-10 lg:grid-cols-[1fr_auto_auto] lg:gap-20">
-          <p className="max-w-sm text-[1.125rem] font-semibold leading-snug">{t(footer.works)}</p>
+          <p className="max-w-sm text-[1.0625rem] leading-[1.5]">{t(footer.works)}</p>
 
-          <nav className="grid grid-cols-2 gap-x-10 gap-y-3 text-[1.125rem] font-semibold" aria-label="Footer">
+          <nav className="grid grid-cols-2 gap-x-10 gap-y-3 text-[1.0625rem] font-medium" aria-label="Footer">
             {links.map((l) => (
               <Link key={l.to} to={l.to} className="underline-offset-4 hover:underline">
                 {t(l.label)}
@@ -235,13 +235,13 @@ function Footer() {
             href={site.tiktokUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 self-start text-[1.125rem] font-semibold underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-2 self-start text-[1.0625rem] font-medium underline-offset-4 hover:underline"
           >
             TikTok {site.tiktokHandle} <ArrowUpRight size={18} />
           </a>
         </div>
 
-        <p className="mt-12 text-[1rem] font-semibold">
+        <p className="eyebrow mt-12 !text-cream">
           © {new Date().getFullYear()} {site.name} · {t(footer.city)}
         </p>
       </Container>

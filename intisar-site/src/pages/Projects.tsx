@@ -10,18 +10,18 @@ export default function Projects() {
   return (
     <section className="pb-20 pt-[104px] lg:pb-28 lg:pt-44">
       <Container>
-        <Headline as="h1" lines={t(projectsCopy.title)} className="text-[clamp(4rem,19vw,10rem)]" delay={100} />
-        <Reveal as="p" delay={250} className="mt-5 max-w-md text-[1.3rem] font-semibold leading-snug">
+        <Headline as="h1" lines={t(projectsCopy.title)} className="text-[clamp(2.8rem,13vw,6rem)]" delay={100} />
+        <Reveal as="p" delay={250} className="mt-4 max-w-md text-[1.125rem] leading-[1.5] text-soft">
           {t(projectsCopy.lead)}
         </Reveal>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:mt-14 lg:gap-7">
+        <div className="mt-9 grid gap-4 md:grid-cols-2 lg:mt-12 lg:gap-6">
           {projects.map((p, i) => (
             <ProjectCard key={p.slug} project={p} i={i} />
           ))}
         </div>
 
-        <Reveal as="p" className="mt-8 max-w-xl text-[1.0625rem] font-semibold leading-snug">
+        <Reveal as="p" className="mt-8 max-w-xl text-[1rem] leading-[1.5] text-muted">
           {t(projectsCopy.disclaimer)}
         </Reveal>
       </Container>

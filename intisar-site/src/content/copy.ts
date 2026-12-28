@@ -36,8 +36,8 @@ export const callAbout = {
 export const hero = {
   eyebrow: { en: 'Real estate · Addis Ababa', am: 'ሪል እስቴት · አዲስ አበባ' },
   lines: {
-    en: ['Talk to me', '[[before]]', 'you buy.'],
-    am: ['ከመግዛትዎ', '[[በፊት]]', 'ያናግሩኝ።'],
+    en: ['Talk to me', '[[before you buy.]]'],
+    am: ['ከመግዛትዎ በፊት', '[[ያናግሩኝ።]]'],
   },
   statLabel: {
     en: 'homes sold with Emarosh Real Estate',
@@ -50,7 +50,7 @@ export const hero = {
 }
 
 export const projectsCopy = {
-  title: { en: ['The', '[[projects.]]'], am: ['[[ፕሮጀክቶች]]'] },
+  title: { en: ['The [[projects.]]'], am: ['[[ፕሮጀክቶች]]'] },
   lead: {
     en: 'Sizes, prices and payment terms, in plain numbers.',
     am: 'ስፋት፣ ዋጋ እና የክፍያ ሁኔታ በግልጽ ቁጥር።',
@@ -79,6 +79,7 @@ export const projectsCopy = {
   },
   birr: { en: 'birr', am: 'ብር' },
   perM2: { en: 'birr per m²', am: 'ብር በካሬ ሜትር' },
+  sketchNote: { en: 'Drawing · not the real building', am: 'ንድፍ ሥዕል · እውነተኛው ሕንፃ አይደለም' },
   photoSlot: { en: 'A real photo goes here', am: 'A real photo goes here' },
   photoSlotNote: {
     en: 'Draft note for Mikiyas. Visitors will not see this box.',
@@ -87,7 +88,7 @@ export const projectsCopy = {
 }
 
 export const ask = {
-  title: { en: ['Before', 'you buy,', '[[ask.]]'], am: ['ከመግዛትዎ', 'በፊት', '[[ይጠይቁ።]]'] },
+  title: { en: ['Before you buy,', '[[ask.]]'], am: ['ከመግዛትዎ በፊት', '[[ይጠይቁ።]]'] },
   items: [
     {
       q: { en: 'What is the full price?', am: 'ሙሉ ዋጋው ስንት ነው?' },
@@ -130,8 +131,8 @@ export const tiktok = {
 
 export const footer = {
   lines: {
-    en: ['Thinking of', 'buying?', 'Call me [[first.]]'],
-    am: ['ለመግዛት', 'እያሰቡ ነው?', '[[መጀመሪያ]]', 'ይደውሉልኝ።'],
+    en: ['Thinking of buying?', '[[Call me first.]]'],
+    am: ['ለመግዛት እያሰቡ ነው?', '[[መጀመሪያ ይደውሉልኝ።]]'],
   },
   works: {
     en: 'Intisar works with Emarosh Real Estate.',
@@ -142,7 +143,7 @@ export const footer = {
 
 export const about = {
   lines: {
-    en: ['I help people', '[[buy homes]]', 'in Addis', 'Ababa.'],
+    en: ['I help people', '[[buy homes]]', 'in Addis Ababa.'],
     am: ['በአዲስ አበባ', '[[ቤት እንዲገዙ]]', 'አግዝዎታለሁ።'],
   },
   body: {
@@ -161,8 +162,8 @@ export const about = {
 
 export const contact = {
   lines: {
-    en: ['Call me.', 'Ask [[anything.]]'],
-    am: ['ይደውሉልኝ።', '[[የፈለጉትን]] ይጠይቁ።'],
+    en: ['Call me.', '[[Ask anything.]]'],
+    am: ['ይደውሉልኝ።', '[[የፈለጉትን ይጠይቁ።]]'],
   },
   phone: { en: 'Phone', am: 'ስልክ' },
   tiktok: { en: 'TikTok', am: 'ቲክቶክ' },
