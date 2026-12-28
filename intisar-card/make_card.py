@@ -909,6 +909,151 @@ def crane_fade_back(c, pal, f, pw, ph, url, placeholder):
     crane_back(c, pal, f, pw, ph, url, placeholder, fade=True)
 
 
+
+# ---------------------------------------------------------------- Option J1 with Emarosh (ideas)
+# Back on warm white, crane lifting the code, plus: a small TikTok mark instead of the word,
+# calmer wording, and two ways of tying the Emarosh logo to her.
+# The logo file here is a STAND-IN taken from Mikiyas's other site (it reads "Emarosh Engineering").
+# The final card needs the official file from Emarosh, and their OK to use it.
+
+EMAROSH_LOGO = HERE / 'assets' / 'emarosh-logo-standin.png'
+EMAROSH_ASPECT = 489 / 511
+
+# The TikTok note, one colour (24 x 24 grid).
+TIKTOK_MARK = ('M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03'
+               'c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94'
+               '-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49'
+               '.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37'
+               '-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61'
+               '.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z')
+
+
+class SvgPen(BasePen):
+    """Draws an SVG path (y pointing down) into a ReportLab path, scaled and placed in mm."""
+
+    def __init__(self, path, x, y, scale, box=24.0):
+        super().__init__(None)
+        self.path, self.x, self.y, self.s, self.box = path, x, y, scale, box
+
+    def _pt(self, p):
+        return (self.x + p[0] * self.s) * MM, (self.y + (self.box - p[1]) * self.s) * MM
+
+    def _moveTo(self, p):
+        self.path.moveTo(*self._pt(p))
+
+    def _lineTo(self, p):
+        self.path.lineTo(*self._pt(p))
+
+    def _curveToOne(self, a, b, c):
+        self.path.curveTo(*self._pt(a), *self._pt(b), *self._pt(c))
+
+    def _closePath(self):
+        self.path.close()
+
+
+def tiktok_mark(c, x, y, size, colour):
+    """x, y = lower-left corner in mm; size = height in mm."""
+    from fontTools.svgLib.path import parse_path
+    path = c.beginPath()
+    parse_path(TIKTOK_MARK, SvgPen(path, x, y, size / 24.0))
+    c.setFillColor(colour)
+    c.drawPath(path, stroke=0, fill=1, fillMode=FILL_NON_ZERO)
+
+
+def emarosh_logo(c, x, y, height):
+    """Stand-in logo, unaltered. x, y = lower-left corner in mm."""
+    c.drawImage(str(EMAROSH_LOGO), x * MM, y * MM, width=height * EMAROSH_ASPECT * MM, height=height * MM, mask='auto')
+
+
+def crane_scene(c, pal, f, pw, ph, url, placeholder):
+    """The drawing only (no lettering): crane, the lifted code, the building below, a neighbour."""
+    k = pal['k']
+    flood(c, pal['cotton'], pw, ph)
+    s = Sketch(c, k, seed=17)
+    ground = -1.0
+    bx0, bx1, by0, by1 = 59.6, 83.6, 10.6, 34.6
+    cx = (bx0 + bx1) / 2
+    third = (bx1 - bx0) / 3
+    for i in range(4):
+        s.line(bx0 + i * third, ground, bx0 + i * third, 8.0, 0.22, 0.45)
+    s.line(bx0, 8.0, bx1, 8.0, 0.24, 0.5)
+    s.line(bx0, 3.6, bx1, 3.6, 0.2, 0.4)
+    s.line(bx0, 3.6, bx0 + third, 8.0, 0.12)
+    s.line(bx0 + third, 3.6, bx0, 8.0, 0.12)
+    nx0, top = 86.4, 25.0
+    s.box(nx0, ground, pw + 2, top, 0.22, 0.45, bottom=False)
+    s.windows(nx0 + 0.8, 4.0, pw + 1.4, top - 1.2, 3, 7, lit=0.2)
+    s.box(nx0 + 1.4, top, nx0 + 4.2, top + 1.5, 0.18, 0.25, bottom=False)
+    mast, jib = 54.0, 46.0
+    s.line(mast - 0.55, ground, mast - 0.55, jib, 0.18)
+    s.line(mast + 0.55, ground, mast + 0.55, jib, 0.18)
+    y, flip = 2.0, False
+    while y < jib - 1.4:
+        a, b = (mast - 0.55, mast + 0.55) if flip else (mast + 0.55, mast - 0.55)
+        s.line(a, y, b, y + 1.5, 0.12)
+        y, flip = y + 1.5, not flip
+    s.line(mast - 6.4, jib, bx1 + 3.4, jib, 0.26, 0.25)
+    s.line(mast, jib, mast, jib + 3.0, 0.2)
+    s.line(mast, jib + 3.0, bx1 + 3.4, jib, 0.12)
+    s.line(mast, jib + 3.0, mast - 6.4, jib, 0.12)
+    s.fill(mast - 6.8, jib - 1.9, mast - 4.6, jib)
+    s.box(cx - 0.9, jib - 1.0, cx + 0.9, jib, 0.16, 0)
+    s.line(cx, jib - 1.0, cx, by1 + 4.6, 0.14)
+    s.box(cx - 0.6, by1 + 3.5, cx + 0.6, by1 + 4.6, 0.16, 0)
+    s.line(cx, by1 + 3.5, bx0 + 0.8, by1 + 0.15, 0.14)
+    s.line(cx, by1 + 3.5, bx1 - 0.8, by1 + 0.15, 0.14)
+    c.setFillColor(pal['white'])
+    c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
+    s.box(bx0, by0, bx1, by1, 0.24, 0.5)
+    quiet = 2.6
+    qr_plain(c, pal, f, bx0 + quiet, by0 + quiet, (bx1 - bx0) - 2 * quiet, url, placeholder, 'k')
+    return s
+
+
+def back_words(c, f, k, left, top):
+    """Calmer wording: one quiet sentence in her voice, then a small instruction."""
+    draw_text(c, f['sturdy'], 'See the homes', left, top - 3.6, 12.6, k, 0.0)
+    draw_text(c, f['sturdy'], 'and the prices.', left, top - 8.6, 12.6, k, 0.0)
+    draw_text(c, f['caps'], 'SCAN THE CODE', left, top - 13.8, 7.5, k, 0.2)
+
+
+def tiktok_row(c, f, k, left, y):
+    tiktok_mark(c, left, y - 0.5, 3.5, k)
+    draw_text(c, f['caps'], TIKTOK, left + 4.6, y, 8.4, k, 0.02)
+
+
+def crane_with_back(c, pal, f, pw, ph, url, placeholder):
+    # Idea 1: a signature line. "Realtor with" + the logo, between the sentence and her number.
+    k = pal['k']
+    crane_scene(c, pal, f, pw, ph, url, placeholder)
+    left, top = BLEED + SAFE, ph - BLEED - SAFE
+    back_words(c, f, k, left, top)
+    label = 'REALTOR WITH'
+    w = draw_text(c, f['caps'], label, left, 25.4, 7.5, k, 0.2)
+    emarosh_logo(c, left + w + 3.0, 25.4 + 0.95 - 4.9, 9.8)
+    draw_text(c, f['sturdy'], PHONE, left, BLEED + SAFE + 5.6, 12.6, k, 0.02)
+    tiktok_row(c, f, k, left, BLEED + SAFE + 0.5)
+
+
+def crane_sign_back(c, pal, f, pw, ph, url, placeholder):
+    # Idea 2: a site board. Her code is being lifted on an Emarosh site, so the logo stands
+    # on a builder's board at street level, drawn like the rest.
+    k = pal['k']
+    s = crane_scene(c, pal, f, pw, ph, url, placeholder)
+    left, top = BLEED + SAFE, ph - BLEED - SAFE
+    back_words(c, f, k, left, top)
+    draw_text(c, f['sturdy'], PHONE, left, 26.4, 12.6, k, 0.02)
+    tiktok_row(c, f, k, left, 20.6)
+    bx0, bx1, by0, by1 = left, left + 15.0, 4.6, 16.6
+    for px in (bx0 + 2.6, bx1 - 2.6):
+        s.line(px, -1.0, px, by0, 0.2)
+    c.setFillColor(pal['white'])
+    c.rect(bx0 * MM, by0 * MM, (bx1 - bx0) * MM, (by1 - by0) * MM, stroke=0, fill=1)
+    s.box(bx0, by0, bx1, by1, 0.22, 0.45)
+    h = 10.2
+    emarosh_logo(c, bx0 + ((bx1 - bx0) - h * EMAROSH_ASPECT) / 2, by0 + ((by1 - by0) - h) / 2, h)
+
+
 # ---------------------------------------------------------------- build
 
 DESIGNS = {
@@ -925,6 +1070,8 @@ DESIGNS = {
     'window': dict(letter='K', title='Fade window', trim=(90.0, 50.0), front=window_front, back=window_back, group='fade'),
     'cranecotton': dict(letter='J1', title='Crane lifts the code', trim=(90.0, 50.0), front=fadesketch_front, back=crane_cotton_back, group='crane'),
     'cranefade': dict(letter='J2', title='Crane lifts the code', trim=(90.0, 50.0), front=fadesketch_front, back=crane_fade_back, group='crane'),
+    'cranewith': dict(letter='J1a', title='Signature line', trim=(90.0, 50.0), front=fadesketch_front, back=crane_with_back, group='emarosh'),
+    'cranesign': dict(letter='J1b', title='Site board', trim=(90.0, 50.0), front=fadesketch_front, back=crane_sign_back, group='emarosh'),
 }
 
 
@@ -1011,6 +1158,8 @@ def sheet(out, group=None, name='intisar-card-options.png'):
         'window': 'The fade and city inside one arched window',
         'cranecotton': 'Same front. Back on warm white',
         'cranefade': 'Same front. Back carries the fade too',
+        'cranewith': '"Realtor with" and the Emarosh logo, like a signature',
+        'cranesign': 'The Emarosh logo on a builder board in the drawing',
     }
     rows = []
     for key, d in DESIGNS.items():
@@ -1054,7 +1203,7 @@ if __name__ == '__main__':
     ap.add_argument('--out', default=str(HERE / 'out'))
     ap.add_argument('--sheet', action='store_true', help='Also make the comparison picture (needs all proofs).')
     ap.add_argument('--minimal', action='store_true', help='Build the minimal set (E to H) and its comparison picture.')
-    ap.add_argument('--group', choices=['minimal', 'fade', 'crane'], help='Build one set of options and its comparison picture.')
+    ap.add_argument('--group', choices=['minimal', 'fade', 'crane', 'emarosh'], help='Build one set of options and its comparison picture.')
     args = ap.parse_args()
 
     out = Path(args.out)
