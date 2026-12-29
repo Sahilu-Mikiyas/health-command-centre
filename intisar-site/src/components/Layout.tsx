@@ -65,9 +65,9 @@ function Header() {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 bg-paper transition-shadow duration-300 ${
+        className={`fixed inset-x-0 top-0 z-50 bg-paper transition-[box-shadow,background-color] duration-300 ${
           scrolled && !open ? 'shadow-[0_1px_0_0_rgb(29_43_37/0.2)]' : ''
-        }`}
+        } ${pathname === '/' && !scrolled && !open ? 'max-lg:bg-transparent' : ''}`}
       >
         <Container className="flex h-[60px] items-center justify-between lg:h-[76px]">
           <Wordmark onClick={() => setOpen(false)} />

@@ -625,6 +625,92 @@
   }
 }
 
+/* ---------------- Home hero ----------------
+   The sunset skyline is the only background. On phones the words sit on the sky
+   and she stands in front of the city. On wide screens the whole picture runs
+   across the top, with the words below it and her in front of it. */
+
+@layer components {
+  .hero-sunset {
+    position: relative;
+    --mark-fg: var(--color-ink);
+  }
+  .hero-sunset .eyebrow-accent {
+    --label: var(--color-ink);
+  }
+  .hero-sky {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 33.5rem;
+    overflow: hidden;
+    background: var(--color-paper);
+  }
+  .hero-sky img {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 100%;
+    width: auto;
+    max-width: none;
+    transform: translateX(-50%);
+    mix-blend-mode: multiply;
+  }
+  .hero-portrait {
+    position: relative;
+    aspect-ratio: 1;
+  }
+  .hero-portrait img {
+    opacity: 0;
+    transform: translateY(14px);
+    animation: hero-in 1.1s var(--ease-soft) 0.15s forwards;
+  }
+  /* The line she stands on. */
+  .hero-portrait::after {
+    content: "";
+    position: absolute;
+    left: -1.25rem;
+    right: -1.25rem;
+    bottom: 0;
+    height: 1px;
+    background: var(--color-ink);
+  }
+  @keyframes hero-in {
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (min-width: 640px) {
+    .hero-sky {
+      height: 44rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .hero-sunset {
+      --mark-fg: var(--color-clay);
+    }
+    .hero-sunset .eyebrow-accent {
+      --label: var(--color-clay);
+    }
+    .hero-sky {
+      top: 76px;
+      height: auto;
+      aspect-ratio: 2000 / 460;
+    }
+    .hero-sky img {
+      position: static;
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform: none;
+    }
+    .hero-portrait::after {
+      left: 0;
+      right: 0;
+    }
+  }
+}
+
 /* ---------------- Project cards ----------------
    Everything about a project on one card: a pencil drawing of the area on top,
    the facts in rows, and a dark foot with the call button. One text colour. */
@@ -739,6 +825,7 @@
   }
   .marquee-track,
   .page,
+  .hero-portrait img,
   .portrait-arch,
   .portrait-ring,
   .street-bus,

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArtCredits, ProjectCard } from '../components/ProjectCard'
 import { AskSection, TikTokBand } from '../components/Sections'
 import { Street } from '../components/Sketch'
-import { ArrowRight, Container, PhoneIcon, Portrait } from '../components/ui'
+import { ArrowRight, Container, HeroPortrait, PhoneIcon } from '../components/ui'
 import { cta, hero, projectsCopy } from '../content/copy'
 import { projects } from '../content/projects'
 import { site } from '../content/site'
@@ -37,9 +37,17 @@ export default function Home() {
   const { t } = useLang()
   return (
     <>
-      <section className="pt-[86px] lg:pt-40">
-        <Container className="lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
-          <div>
+      <section className="hero-sunset pt-[86px] lg:pt-[calc(76px+11.5vw)]">
+        <div className="hero-sky" aria-hidden="true">
+          <picture>
+            <source media="(min-width: 1024px)" srcSet="/hero/sky-wide.jpg" />
+            <img src="/hero/sky-phone.jpg" alt="" decoding="async" fetchPriority="high" />
+          </picture>
+        </div>
+
+        <Container className="relative lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-16">
+          {/* On wide screens the words start where the picture has faded out, whatever its height. */}
+          <div className="lg:pt-[calc(8.75vw+0.75rem)]">
             <Reveal as="p" className="eyebrow eyebrow-accent">
               {t(hero.eyebrow)}
             </Reveal>
@@ -49,10 +57,10 @@ export default function Home() {
             </div>
           </div>
 
-          <Portrait eager sizes="(min-width: 1024px) 540px, 100vw" className="mt-7 mr-[0.6rem] lg:mt-0" />
+          <HeroPortrait sizes="(min-width: 1024px) 540px, 100vw" className="mt-7 lg:mt-0" />
         </Container>
 
-        <Container className="mt-10 lg:hidden">
+        <Container className="relative mt-10 lg:hidden">
           <HeroActions />
         </Container>
       </section>

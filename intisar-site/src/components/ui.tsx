@@ -99,4 +99,30 @@ export function Portrait({
   )
 }
 
+/**
+ * Intisar on the home page, standing in front of the sunset skyline.
+ *
+ * This is her photo with the studio backdrop made transparent (tools/cutout.py).
+ * She herself is untouched: same pixels, same framing, nothing retouched.
+ */
+export function HeroPortrait({ sizes = '100vw', className = '' }: { sizes?: string; className?: string }) {
+  const { t } = useLang()
+  return (
+    <div className={`hero-portrait ${className}`}>
+      <img
+        src="/intisar-cut-1080.webp"
+        srcSet="/intisar-cut-720.webp 720w, /intisar-cut-1080.webp 1080w"
+        sizes={sizes}
+        width={1080}
+        height={1080}
+        alt={t(hero.photoAlt)}
+        className="block h-full w-full"
+        loading="eager"
+        decoding="async"
+        fetchPriority="high"
+      />
+    </div>
+  )
+}
+
 export const formatNumber = (n: number) => n.toLocaleString('en-US')
